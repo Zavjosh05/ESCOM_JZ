@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 def validar_modelo(X_train, y_train, modelo, k=3):
     """Realiza validación cruzada con KFold y devuelve accuracies."""
-    kf = KFold(n_splits=k, shuffle=True, random_state=0)
+    kf = KFold(n_splits=k)
     accuracies = []
     for train_index, val_index in kf.split(X_train):
         X_tr, X_val = X_train.iloc[train_index], X_train.iloc[val_index]
