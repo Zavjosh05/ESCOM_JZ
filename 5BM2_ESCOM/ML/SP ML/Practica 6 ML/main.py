@@ -48,7 +48,7 @@ for name, (X, y) in datasets.items():
 
     datasets[name] = (X_train, X_test, y_train, y_test)
 
-    kf = KFold(n_splits=3, shuffle=True, random_state=0)
+    kf = KFold(n_splits=3)
 
     # Evaluar cada configuración
     results = []
