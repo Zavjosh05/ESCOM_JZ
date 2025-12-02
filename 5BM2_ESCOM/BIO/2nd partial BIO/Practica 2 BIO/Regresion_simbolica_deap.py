@@ -66,7 +66,7 @@ creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMin)
 toolbox = base.Toolbox()
 
 # Cómo generar expresiones (árboles)
-toolbox.register("expr", gp.genHalfAndHalf, pset=pset, min_=1, max_=3)
+toolbox.register("expr", gp.genHalfAndHalf, pset=pset, min_=1, max_=7)
 
 # Cómo generar individuos y poblaciones
 toolbox.register("individual", tools.initIterate, creator.Individual, toolbox.expr)
@@ -117,8 +117,8 @@ mstats.register("max", np.max)
 random.seed(318)
 
 # Generamos población inicial y ejecutamos la evolución
-pop = toolbox.population(n=200)
-pop, log = algorithms.eaSimple(pop, toolbox, 0.5, 0.2, 40, stats=mstats, halloffame=hof, verbose=True)
+pop = toolbox.population(n=500)
+pop, log = algorithms.eaSimple(pop, toolbox, 0.8, 0.3, 40, stats=mstats, halloffame=hof, verbose=True)
 
 # ===============================================================
 # ============= FUNCIONES DE ANÁLISIS SIMBÓLICO =================

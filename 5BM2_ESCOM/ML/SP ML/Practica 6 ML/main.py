@@ -1,4 +1,3 @@
-# practica_knn_final.py
 import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split, KFold
@@ -8,160 +7,161 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.metrics import ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 
-iris_path = 'iris_1.csv'
-emails_path = 'emails_1.csv'
+plt.style.use("dark_background")
 
-iris = pd.read_csv(iris_path)
-emails = pd.read_csv(emails_path)
+iris = pd.read_csv("iris_1.csv")
+emails = pd.read_csv("emails_1.csv")
 
-# Iris: primeras 4 columnas características, última columna clase
-X_iris = iris.iloc[:, 0:4].copy()
-y_iris = iris.iloc[:, -1].copy()
+X_iris = iris.iloc[:, :-1]
+y_iris = iris.iloc[:, -1]
 
-# Emails: primera columna id (no es característica), última columna es label (spam o not)
-# Conservamos todas las filas; descartamos solo la columna id de X (no es eliminar datos)
-X_emails = emails.iloc[:, 1:-1].copy()  # columnas de palabras
-y_emails = emails.iloc[:, -1].copy()
+X_emails = emails.iloc[:, 1:-1]
+y_emails = emails.iloc[:, -1]
 
 datasets = {
-    'iris': (X_iris, y_iris),
-    'emails': (X_emails, y_emails)
+    "Iris": (X_iris, y_iris),
+    "Emails": (X_emails, y_emails)
 }
 
-# Parámetros a evaluar en validación
 configs = [
-    {'n_neighbors': 1, 'weights': 'uniform'},
-    {'n_neighbors': 1, 'weights': 'distance'},
-    {'n_neighbors': 10, 'weights': 'uniform'},
-    {'n_neighbors': 10, 'weights': 'distance'},
+    {"n_neighbors": 1, "weights": "uniform"},
+    {"n_neighbors": 10, "weights": "uniform"},
+    {"n_neighbors": 10, "weights": "distance"}
 ]
 
-# Tabla 1: validación cruzada (por dataset y configuración)
-table1_rows = []
+tabla1 = []
+mejores = {}
 
-best_config_per_dataset = {}
+print("\n\n==============================================================")
+print("                     TABLA 1 - VALIDACIÓN K=3")
+print("==============================================================")
 
-for name, (X, y) in datasets.items():
+# -------------------------------
+# VALIDACIÓN CRUZADA K=3
+# -------------------------------
+for nombre, (X, y) in datasets.items():
+
+    print(f"\n\n=========================  {nombre.upper()}  =========================")
+
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.3, random_state=0, shuffle=True, stratify=y if len(np.unique(y))>1 else None
+        X, y, test_size=0.30, shuffle=True, random_state=0
     )
 
-    datasets[name] = (X_train, X_test, y_train, y_test)
+    datasets[nombre] = (X_train, X_test, y_train, y_test)
 
     kf = KFold(n_splits=3)
 
-    # Evaluar cada configuración
-    results = []
+    promedios = []
+
     for cfg in configs:
-        fold_accuracies = []
-        for fold_idx, (train_idx, val_idx) in enumerate(kf.split(X_train, y_train), start=1):
+        vecinos = cfg["n_neighbors"]
+        pesos = cfg["weights"]
+
+        print(f"\nVecinos: {vecinos}   |   Pesos: {pesos}")
+        print("--------------------------------------------------------")
+
+        fold_accs = []
+        fold_num = 1
+
+        for train_idx, val_idx in kf.split(X_train):
             X_tr = X_train.iloc[train_idx]
             y_tr = y_train.iloc[train_idx]
             X_val = X_train.iloc[val_idx]
             y_val = y_train.iloc[val_idx]
 
-            knn = KNeighborsClassifier(n_neighbors=cfg['n_neighbors'], weights=cfg['weights'])
+            knn = KNeighborsClassifier(n_neighbors=vecinos, weights=pesos)
             knn.fit(X_tr, y_tr)
-            y_pred = knn.predict(X_val)
-            acc = accuracy_score(y_val, y_pred)
-            fold_accuracies.append(acc)
-            # Añadir fila para tabla
-            table1_rows.append({
-                'Dataset': name,
-                'Vecinos': cfg['n_neighbors'],
-                'Pesos': cfg['weights'],
-                'Pliegue': fold_idx,
-                'Accuracy': acc
-            })
+            pred = knn.predict(X_val)
+            acc = accuracy_score(y_val, pred)
+            fold_accs.append(acc)
 
-        avg_acc = np.mean(fold_accuracies)
-        results.append((cfg, fold_accuracies, avg_acc))
+            print(f"Pliegue {fold_num}   |   Accuracy: {acc:.4f}")
 
-    # Seleccionar la mejor configuración (mayor promedio). En caso de empate, toma la primera.
-    best = max(results, key=lambda x: x[2])
-    best_cfg = best[0]
-    best_avg = best[2]
-    best_config_per_dataset[name] = {'config': best_cfg, 'val_avg': best_avg}
+            tabla1.append([nombre, vecinos, pesos, fold_num, acc])
+            fold_num += 1
 
-table1_df = pd.DataFrame(table1_rows)
-table1_df = table1_df.sort_values(['Dataset', 'Vecinos', 'Pesos', 'Pliegue']).reset_index(drop=True)
+        prom = np.mean(fold_accs)
+        promedios.append((cfg, prom))
 
-table2_rows = []
-confusion_plots = []  # guardar tuplas (dataset, clf_name, y_true, y_pred, labels)
+        print("--------------------------------------------------------")
+        print(f"PROMEDIO: {prom:.4f}")
 
-for name, (X_train, X_test, y_train, y_test) in datasets.items():
+    best = max(promedios, key=lambda x: x[1])
+    mejores[nombre] = best[0]
+
+tabla2 = []
+matrices_conf = []
+
+print("\n\n==============================================================")
+print("                     TABLA 2 - PRUEBAS FINALES")
+print("==============================================================\n")
+
+for nombre, (X_train, X_test, y_train, y_test) in datasets.items():
+
+    print(f"\n------------------  {nombre.upper()}  ------------------")
+
+    # NAIVE BAYES
     nb = GaussianNB()
     nb.fit(X_train, y_train)
-    y_pred_nb = nb.predict(X_test)
-    acc_nb = accuracy_score(y_test, y_pred_nb)
-    table2_rows.append({
-        'Dataset': name,
-        'Clasificador': 'Naive Bayes',
-        'Vecinos': '-',
-        'Pesos': '-',
-        'Accuracy': acc_nb
-    })
-    confusion_plots.append((name, 'Naive Bayes', y_test, y_pred_nb, np.unique(y_test)))
+    pred_nb = nb.predict(X_test)
+    acc_nb = accuracy_score(y_test, pred_nb)
 
-    # K-NN: usar la mejor configuración encontrada
-    best_info = best_config_per_dataset[name]['config']
-    knn_final = KNeighborsClassifier(n_neighbors=best_info['n_neighbors'], weights=best_info['weights'])
-    knn_final.fit(X_train, y_train)
-    y_pred_knn = knn_final.predict(X_test)
-    acc_knn = accuracy_score(y_test, y_pred_knn)
-    table2_rows.append({
-        'Dataset': name,
-        'Clasificador': 'K-NN',
-        'Vecinos': best_info['n_neighbors'],
-        'Pesos': best_info['weights'],
-        'Accuracy': acc_knn
-    })
-    confusion_plots.append((name, f"K-NN (k={best_info['n_neighbors']}, w={best_info['weights']})", y_test, y_pred_knn, np.unique(y_test)))
+    print("\nNaive Bayes:")
+    print(f"Accuracy: {acc_nb:.4f}")
+    print(classification_report(y_test, pred_nb, digits=4))
 
-# Crear DataFrames para impresión (Tablas)
-table2_df = pd.DataFrame(table2_rows)
+    tabla2.append([nombre, "Naive Bayes", "-", "-", acc_nb])
+    matrices_conf.append((nombre, "Naive Bayes", y_test, pred_nb))
 
-# --- Imprimir tablas en consola ---
-pd.set_option('display.max_columns', None)
-pd.set_option('display.width', 200)
+    # KNN FINAL
+    best = mejores[nombre]
+    k = best["n_neighbors"]
+    w = best["weights"]
 
-print("\n=== Tabla 1: Validación cruzada (accuracies por pliegue y promedio) ===\n")
-# Para mejorar lectura, mostramos también el promedio por (Dataset,Vecinos,Pesos)
-avg_table = table1_df.groupby(['Dataset', 'Vecinos', 'Pesos']).agg({'Accuracy': ['mean']}).round(4)
-avg_table.columns = ['Accuracy_promedio']
-avg_table = avg_table.reset_index()
-print(table1_df.to_string(index=False))
-print("\nPromedios por configuración:\n")
-print(avg_table.to_string(index=False))
+    knn = KNeighborsClassifier(n_neighbors=k, weights=w)
+    knn.fit(X_train, y_train)
+    pred_knn = knn.predict(X_test)
+    acc_knn = accuracy_score(y_test, pred_knn)
 
-print("\n=== Tabla 2: Resultados finales en conjunto de prueba ===\n")
-print(table2_df.to_string(index=False))
+    print(f"\nKNN (k={k}, pesos={w}):")
+    print(f"Accuracy: {acc_knn:.4f}")
+    print(classification_report(y_test, pred_knn, digits=4))
 
-# --- Imprimir reportes de clasificación ---
-print("\n=== Reportes de clasificación (conjuntos de prueba) ===\n")
-for (dataset_name, clf_name, y_true, y_pred, labels) in confusion_plots:
-    print(f"\n--- {dataset_name.upper()}  |  {clf_name} ---")
-    print(classification_report(y_true, y_pred, digits=4))
+    tabla2.append([nombre, "KNN", k, w, acc_knn])
+    matrices_conf.append((nombre, f"KNN k={k} w={w}", y_test, pred_knn))
 
-# --- Mostrar todas las matrices de confusión juntas en una sola ventana ---
-n_plots = len(confusion_plots)
-# Elegimos una rejilla que acomode los plots (por ejemplo 2x2 si n_plots==4)
-ncols = 2
-nrows = (n_plots + ncols - 1) // ncols
 
-fig, axes = plt.subplots(nrows=nrows, ncols=ncols, figsize=(6*ncols, 5*nrows))
-axes = np.array(axes).reshape(-1)  # aplana para indexación fácil
+print("\n\n==============================================================")
+print("                   TABLA DE RESULTADOS FINALES")
+print("==============================================================\n")
 
-for idx, (dataset_name, clf_name, y_true, y_pred, labels) in enumerate(confusion_plots):
-    ax = axes[idx]
-    cm = confusion_matrix(y_true, y_pred, labels=labels)
-    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=labels)
-    disp.plot(ax=ax, include_values=True, xticks_rotation='horizontal')
-    ax.set_title(f"{dataset_name.upper()} — {clf_name}")
+print("Dataset   | Clasificador    | Vecinos | Pesos        | Accuracy")
+print("---------------------------------------------------------------------")
 
-# Si hay ejes vacíos (cuando n_plots no es exactamente nrows*ncols), los limpiamos
-for j in range(n_plots, nrows*ncols):
-    fig.delaxes(axes[j])
+for row in tabla2:
+    print(f"{row[0]:9} | {row[1]:15} | {str(row[2]):7} | {str(row[3]):11} | {row[4]:.4f}")
+
+
+# -------------------------------
+# MATRICES DE CONFUSIÓN
+# -------------------------------
+fig, axs = plt.subplots(2, 2, figsize=(13, 10))
+axs = axs.ravel()
+
+for i, (nombre, clf, y_true, y_pred) in enumerate(matrices_conf):
+    cm = confusion_matrix(y_true, y_pred)
+
+    ax = axs[i]
+    disp = ConfusionMatrixDisplay(cm)
+    disp.plot(
+        ax=ax,
+        cmap="magma",
+        colorbar=False
+    )
+
+    ax.set_title(f"{nombre} — {clf}", color="#ffcc66", fontsize=13)
+    ax.grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.3)
+    ax.set_facecolor("#000000")
 
 plt.tight_layout()
 plt.show()
