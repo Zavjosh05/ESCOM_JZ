@@ -23,11 +23,8 @@ string initialStack;
 vector<string> acceptingStates;
 
 ofstream logFile;   // archivo donde guardaremos el trazado
-vector<string> timeline; // para generar la "gráfica"
+vector<string> timeline; // para generar la gráfica
 
-// ======================================================================
-// Utilidades
-// ======================================================================
 vector<string> split(const string &s, char delim) {
     vector<string> result;
     string item;
@@ -61,9 +58,7 @@ string stackToString(stack<string> st) {
     return s;
 }
 
-// ======================================================================
 // Simulación con trazado y timeline
-// ======================================================================
 bool simulateDPDA(const string &input) {
     string currentState = initialState;
     stack<string> st;
@@ -148,9 +143,7 @@ bool simulateDPDA(const string &input) {
     return accepted;
 }
 
-// ======================================================================
 // Lectura del PDA
-// ======================================================================
 void loadPDA(const string &filename) {
     ifstream file(filename);
     if(!file) {
@@ -205,9 +198,6 @@ void loadPDA(const string &filename) {
     }
 }
 
-// ======================================================================
-// MAIN
-// ======================================================================
 int main() {
     string pdaFile = "anbncm.txt";
     string inputFile = "anbncmcadena2.txt";
@@ -223,7 +213,6 @@ int main() {
     bool accepted = simulateDPDA(cadena);
     logFile.close();
 
-    // Mostrar gráfica ASCII
     cout << "\n======= GRAFICA ASCII DEL RECORRIDO =======\n\n";
     for (int i = 0; i < timeline.size(); i++) {
         cout << i << ": " << timeline[i] << "\n";
