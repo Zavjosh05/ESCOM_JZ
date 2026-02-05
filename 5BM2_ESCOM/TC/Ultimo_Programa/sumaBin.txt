@@ -1,0 +1,139 @@
+blank: _
+states: q0 qC0_seekB qC0_toComma_B0 qC0_toComma_B1 qC0_seekA_B0 qC0_seekA_B1 qC0_seekA_noB qC1_seekB qC1_toComma_B0 qC1_toComma_B1 qC1_seekA_B0 qC1_seekA_B1 qC1_seekA_noB qReturn_C0 qReturn_C1 qGoLeftMost qConvert qEraseRight qa
+start_state: q0
+tape_alphabet: 0 1 , _ b c D E
+
+transitions:
+# 1) Ir al final y empezar con carry=0
+q0 (0/0 R) q0
+q0 (1/1 R) q0
+q0 (,/, R) q0
+q0 (_/_ L) qC0_seekB
+
+# 2) SEEK B (carry 0)
+qC0_seekB (b/b L) qC0_seekB
+qC0_seekB (c/c L) qC0_seekB
+qC0_seekB (0/b L) qC0_toComma_B0
+qC0_seekB (1/c L) qC0_toComma_B1
+qC0_seekB (,/, L) qC0_seekA_noB
+qC0_seekB (_/_ L) qC0_seekB
+
+# 3) Ir hacia la coma (carry 0)
+qC0_toComma_B0 (0/0 L) qC0_toComma_B0
+qC0_toComma_B0 (1/1 L) qC0_toComma_B0
+qC0_toComma_B0 (b/b L) qC0_toComma_B0
+qC0_toComma_B0 (c/c L) qC0_toComma_B0
+qC0_toComma_B0 (,/, L) qC0_seekA_B0
+
+qC0_toComma_B1 (0/0 L) qC0_toComma_B1
+qC0_toComma_B1 (1/1 L) qC0_toComma_B1
+qC0_toComma_B1 (b/b L) qC0_toComma_B1
+qC0_toComma_B1 (c/c L) qC0_toComma_B1
+qC0_toComma_B1 (,/, L) qC0_seekA_B1
+
+# 4) SEEK A (carry 0, B=0)
+qC0_seekA_B0 (D/D L) qC0_seekA_B0
+qC0_seekA_B0 (E/E L) qC0_seekA_B0
+qC0_seekA_B0 (0/D R) qReturn_C0
+qC0_seekA_B0 (1/E R) qReturn_C0
+qC0_seekA_B0 (_/D R) qReturn_C0
+
+# 5) SEEK A (carry 0, B=1)
+qC0_seekA_B1 (D/D L) qC0_seekA_B1
+qC0_seekA_B1 (E/E L) qC0_seekA_B1
+qC0_seekA_B1 (0/E R) qReturn_C0
+qC0_seekA_B1 (1/D R) qReturn_C1
+qC0_seekA_B1 (_/E R) qReturn_C0
+
+# 6) SEEK A cuando B se terminó, carry 0
+qC0_seekA_noB (D/D L) qC0_seekA_noB
+qC0_seekA_noB (E/E L) qC0_seekA_noB
+qC0_seekA_noB (0/D R) qReturn_C0
+qC0_seekA_noB (1/E R) qReturn_C0
+qC0_seekA_noB (_/_ R) qGoLeftMost
+
+# 7) SEEK B (carry 1)
+qC1_seekB (b/b L) qC1_seekB
+qC1_seekB (c/c L) qC1_seekB
+qC1_seekB (0/b L) qC1_toComma_B0
+qC1_seekB (1/c L) qC1_toComma_B1
+qC1_seekB (,/, L) qC1_seekA_noB
+qC1_seekB (_/_ L) qC1_seekB
+
+# 8) Ir hacia la coma (carry 1)
+qC1_toComma_B0 (0/0 L) qC1_toComma_B0
+qC1_toComma_B0 (1/1 L) qC1_toComma_B0
+qC1_toComma_B0 (b/b L) qC1_toComma_B0
+qC1_toComma_B0 (c/c L) qC1_toComma_B0
+qC1_toComma_B0 (,/, L) qC1_seekA_B0
+
+qC1_toComma_B1 (0/0 L) qC1_toComma_B1
+qC1_toComma_B1 (1/1 L) qC1_toComma_B1
+qC1_toComma_B1 (b/b L) qC1_toComma_B1
+qC1_toComma_B1 (c/c L) qC1_toComma_B1
+qC1_toComma_B1 (,/, L) qC1_seekA_B1
+
+# 9) SEEK A (carry 1, B=0)
+qC1_seekA_B0 (D/D L) qC1_seekA_B0
+qC1_seekA_B0 (E/E L) qC1_seekA_B0
+qC1_seekA_B0 (0/E R) qReturn_C0
+qC1_seekA_B0 (1/D R) qReturn_C1
+qC1_seekA_B0 (_/E R) qReturn_C0
+
+# 10) SEEK A (carry 1, B=1)
+qC1_seekA_B1 (D/D L) qC1_seekA_B1
+qC1_seekA_B1 (E/E L) qC1_seekA_B1
+qC1_seekA_B1 (0/D R) qReturn_C1
+qC1_seekA_B1 (1/E R) qReturn_C1
+qC1_seekA_B1 (_/D R) qReturn_C1
+
+# 11) SEEK A cuando B terminó, carry 1
+qC1_seekA_noB (D/D L) qC1_seekA_noB
+qC1_seekA_noB (E/E L) qC1_seekA_noB
+qC1_seekA_noB (0/E R) qReturn_C0
+qC1_seekA_noB (1/D R) qReturn_C1
+qC1_seekA_noB (_/E L) qGoLeftMost
+
+# 12) Volver al extremo derecho (según carry)
+qReturn_C0 (0/0 R) qReturn_C0
+qReturn_C0 (1/1 R) qReturn_C0
+qReturn_C0 (D/D R) qReturn_C0
+qReturn_C0 (E/E R) qReturn_C0
+qReturn_C0 (,/, R) qReturn_C0
+qReturn_C0 (b/b R) qReturn_C0
+qReturn_C0 (c/c R) qReturn_C0
+qReturn_C0 (_/_ L) qC0_seekB
+
+qReturn_C1 (0/0 R) qReturn_C1
+qReturn_C1 (1/1 R) qReturn_C1
+qReturn_C1 (D/D R) qReturn_C1
+qReturn_C1 (E/E R) qReturn_C1
+qReturn_C1 (,/, R) qReturn_C1
+qReturn_C1 (b/b R) qReturn_C1
+qReturn_C1 (c/c R) qReturn_C1
+qReturn_C1 (_/_ L) qC1_seekB
+
+# 13) Limpieza final
+qGoLeftMost (0/0 L) qGoLeftMost
+qGoLeftMost (1/1 L) qGoLeftMost
+qGoLeftMost (D/D L) qGoLeftMost
+qGoLeftMost (E/E L) qGoLeftMost
+qGoLeftMost (,/, L) qGoLeftMost
+qGoLeftMost (b/b L) qGoLeftMost
+qGoLeftMost (c/c L) qGoLeftMost
+qGoLeftMost (_/_ R) qConvert
+
+qConvert (D/0 R) qConvert
+qConvert (E/1 R) qConvert
+qConvert (0/0 R) qConvert
+qConvert (1/1 R) qConvert
+qConvert (,/_ R) qEraseRight
+
+qEraseRight (0/_ R) qEraseRight
+qEraseRight (1/_ R) qEraseRight
+qEraseRight (b/_ R) qEraseRight
+qEraseRight (c/_ R) qEraseRight
+qEraseRight (D/_ R) qEraseRight
+qEraseRight (E/_ R) qEraseRight
+qEraseRight (,/_ R) qEraseRight
+qEraseRight (_/_ R) qa

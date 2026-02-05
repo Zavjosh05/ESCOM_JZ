@@ -1,0 +1,21 @@
+blank: _
+states: q0 q1 q2 q3 q4 q5 q6
+start_state: q0
+tape_alphabet: 0 1 # _
+
+transitions:
+q0 (0/0 R) q0
+q0 (1/1 R) q0
+q0 (X/X R) q1
+
+q1 (1/X L) q2
+q1 (0/X L) q4
+q1 (_/_ L) q6
+
+q2 (X/1 R) q3
+
+q3 (X/X R) q1
+
+q4 (X/0 R) q5
+
+q5 (X/X R) q1

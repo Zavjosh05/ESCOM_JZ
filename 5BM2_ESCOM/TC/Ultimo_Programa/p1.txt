@@ -1,0 +1,19 @@
+blank: _
+states: q0 q1 q2 q3 q4
+start_state: q0
+accept_states: q4
+tape_alphabet: 0 1 _
+
+transitions:
+q0 (0/0 R) q2
+q0 (1/1 R) q1
+
+q1 (0/0 R) q3
+q1 (1/1 R) q0
+q1 (_/_ R) q4
+
+q2 (0/0 R) q0
+q2 (1/1 R) q3
+
+q3 (0/0 R) q1
+q3 (1/1 R) q2

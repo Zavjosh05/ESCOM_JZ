@@ -1,0 +1,16 @@
+blank: _
+states: qEven qOdd qa
+start_state: qEven
+accept_states: qa
+tape_alphabet: 0 1 _
+
+transitions:
+qEven (0/0 R) qEven
+qEven (1/1 R) qOdd
+qEven (_/_ R) qa
+
+# Paridad IMPAR de 1s
+qOdd (0/0 R) qOdd
+qOdd (1/1 R) qEven
+
+#L={w∈{0,1}∗∣w tiene un nuˊmero par de 1’s}

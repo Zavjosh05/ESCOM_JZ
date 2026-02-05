@@ -1,0 +1,36 @@
+blank: _
+states: q0 q1 q2 q3 q6 qClean qWrite1 qEnd
+start_state: q0
+tape_alphabet: ( ) X Y 1 _
+
+transitions:
+# q0: Buscar el primer ')' hacia la derecha
+q0 (X/X R) q0
+q0 (Y/Y R) q0
+q0 ((/( R) q0
+q0 ()/Y L) q1      # Encontró un ')', marca con Y y busca su '(' a la izquierda
+q0 (_/_ L) q2      # Llegó al final, verifica si todo quedó marcado
+
+# q1: Buscar el '(' correspondiente hacia la izquierda
+q1 (X/X L) q1
+q1 (Y/Y L) q1
+q1 ((/X R) q0      # Encontró el '(', marca con X y vuelve a buscar el siguiente ')'
+q1 (_/_ R) q6      # Error: ')' sin '(' previo
+
+# q2: Verificación final (asegurar que no queden '(' sin marcar)
+q2 (X/X L) q2
+q2 (Y/Y L) q2
+q2 ((/( R) q6      # Error: Sobró un '('
+q2 (_/_ R) qClean  # Éxito: Todo está emparejado
+
+# qClean: Borrar la cinta para escribir el resultado
+qClean (X/_ R) qClean
+qClean (Y/_ R) qClean
+qClean (_/_ L) qWrite1
+
+# qWrite1: Escribir el '1' de éxito y pasar al estado de parada
+qWrite1 (_/1 R) qEnd
+
+# q6: Estado de error (Halt por no transición, deja la cadena como está)
+
+# qEnd: Estado de parada final (Sin transiciones para que el simulador se detenga)

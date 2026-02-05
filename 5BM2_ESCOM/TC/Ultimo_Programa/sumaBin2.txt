@@ -1,0 +1,146 @@
+blank: _
+states: q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18
+start_state: q0
+tape_alphabet: 0 1 , _ b c D E
+
+transitions:
+# q0: ir al final y empezar con carry=0
+q0 (0/0 R) q0
+q0 (1/1 R) q0
+q0 (,/, R) q0
+q0 (_/_ L) q1
+
+# q1: SEEK B (carry 0)
+q1 (b/b L) q1
+q1 (c/c L) q1
+q1 (0/b L) q2
+q1 (1/c L) q3
+q1 (,/, L) q6
+q1 (_/_ L) q1
+
+# q2: ir hacia la coma (carry 0, B=0)
+q2 (0/0 L) q2
+q2 (1/1 L) q2
+q2 (b/b L) q2
+q2 (c/c L) q2
+q2 (,/, L) q4
+
+# q3: ir hacia la coma (carry 0, B=1)
+q3 (0/0 L) q3
+q3 (1/1 L) q3
+q3 (b/b L) q3
+q3 (c/c L) q3
+q3 (,/, L) q5
+
+# q4: SEEK A (carry 0, B=0)  -> suma A + 0 + 0  (resultado = A, carry=0)
+q4 (D/D L) q4
+q4 (E/E L) q4
+q4 (0/D R) q13
+q4 (1/E R) q13
+q4 (_/D R) q13
+
+# q5: SEEK A (carry 0, B=1) -> suma A + 1 + 0
+q5 (D/D L) q5
+q5 (E/E L) q5
+q5 (0/E R) q13  # 0+1 => 1 carry 0
+q5 (1/D R) q14  # 1+1 => 0 carry 1
+q5 (_/E R) q13  # 0+1 => 1 carry 0 (A vacío)
+
+# q6: SEEK A cuando B se terminó, carry 0
+q6 (D/D L) q6
+q6 (E/E L) q6
+q6 (0/D R) q13
+q6 (1/E R) q13
+q6 (_/_ R) q15
+
+# q7: SEEK B (carry 1)
+q7 (b/b L) q7
+q7 (c/c L) q7
+q7 (0/b L) q8
+q7 (1/c L) q9
+q7 (,/, L) q12
+q7 (_/_ L) q7
+
+# q8: ir hacia la coma (carry 1, B=0)
+q8 (0/0 L) q8
+q8 (1/1 L) q8
+q8 (b/b L) q8
+q8 (c/c L) q8
+q8 (,/, L) q10
+
+# q9: ir hacia la coma (carry 1, B=1)
+q9 (0/0 L) q9
+q9 (1/1 L) q9
+q9 (b/b L) q9
+q9 (c/c L) q9
+q9 (,/, L) q11
+
+# q10: SEEK A (carry 1, B=0) -> suma A + 0 + 1
+q10 (D/D L) q10
+q10 (E/E L) q10
+q10 (0/E R) q13  # 0+1 => 1 carry 0
+q10 (1/D R) q14  # 1+1 => 0 carry 1
+q10 (_/E R) q13  # A vacío: 0+1 => 1 carry 0
+
+# q11: SEEK A (carry 1, B=1) -> suma A + 1 + 1
+q11 (D/D L) q11
+q11 (E/E L) q11
+q11 (0/D R) q14  # 0+2 => 0 carry 1
+q11 (1/E R) q14  # 1+2 => 1 carry 1
+q11 (_/D R) q14  # A vacío: 0+2 => 0 carry 1
+
+# q12: SEEK A cuando B se terminó, carry 1
+q12 (D/D L) q12
+q12 (E/E L) q12
+q12 (0/E R) q13
+q12 (1/D R) q14
+q12 (_/E L) q15
+
+# q13: volver al extremo derecho (carry 0) y repetir
+q13 (0/0 R) q13
+q13 (1/1 R) q13
+q13 (D/D R) q13
+q13 (E/E R) q13
+q13 (,/, R) q13
+q13 (b/b R) q13
+q13 (c/c R) q13
+q13 (_/_ L) q1
+
+# q14: volver al extremo derecho (carry 1) y repetir
+q14 (0/0 R) q14
+q14 (1/1 R) q14
+q14 (D/D R) q14
+q14 (E/E R) q14
+q14 (,/, R) q14
+q14 (b/b R) q14
+q14 (c/c R) q14
+q14 (_/_ L) q7
+
+# q15: limpieza final (ir al inicio)
+q15 (0/0 L) q15
+q15 (1/1 L) q15
+q15 (D/D L) q15
+q15 (E/E L) q15
+q15 (,/, L) q15
+q15 (b/b L) q15
+q15 (c/c L) q15
+q15 (_/_ R) q16
+
+# q16: convertir D/E a bits y borrar la coma
+q16 (D/0 R) q16
+q16 (E/1 R) q16
+q16 (0/0 R) q16
+q16 (1/1 R) q16
+q16 (,/_ R) q17
+
+# q17: borrar el resto (B marcado b/c, etc) hasta '_' y detener en q18
+q17 (0/_ R) q17
+q17 (1/_ R) q17
+q17 (b/_ R) q17
+q17 (c/_ R) q17
+q17 (D/_ R) q17
+q17 (E/_ R) q17
+q17 (,/_ R) q17
+q17 (_/_ R) q18
+
+# q18: estado final SIN transiciones (halt por NO_TRANSITION)

@@ -1,0 +1,43 @@
+blank: _
+states: q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12
+start_state: q0
+tape_alphabet: X 1 0 _
+
+transitions:
+q0 (1/1 R) q1
+
+q1 (1/1 R) q1
+q1 (X/X R) q2
+
+q2 (_/_ L) q6
+q2 (1/1 R) q3
+
+q3 (1/1 R) q3
+q3 (_/_ L) q4
+
+q4 (1/_ L) q5
+
+q5 (1/1 L) q5
+q5 (X/X L) q7
+
+q6 (X/_ L) q6
+
+q7 (_/_ R) q8
+q7 (1/1 L) q10
+
+q8 (X/_ R) q8
+q8 (1/_ R) q8
+q8 (_/0 R) q9
+
+q10 (1/1 L) q10
+q10 (_/_ R) q11
+
+q11 (1/_ R) q12
+
+q12 (1/1 R) q1
+q12 (X/_ R) q8
+
+
+
+
+
