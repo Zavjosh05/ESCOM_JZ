@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><project name="Untitled Gantt Project" company="" webLink="http://" view-date="2026-02-01" view-index="0" gantt-divider-location="817" resource-divider-location="300" version="3.3.3322" locale="es_ES">
+    <description/>
+    <view zooming-state="default:8" id="gantt-chart">
+        <field id="tpd3" name="Nombre" width="157" order="0"/>
+        <field id="tpd4" name="Fecha de inicio" width="104" order="1"/>
+        <field id="tpd5" name="Fecha de fin" width="97" order="2"/>
+        <field id="tpd15" name="Notas" width="20" order="3"/>
+        <field id="tpd13" name="Recursos" width="458" order="3"/>
+        <option id="filter.completedTasks" value="false"/>
+        <option id="filter.dueTodayTasks" value="false"/>
+        <option id="filter.overdueTasks" value="false"/>
+        <option id="filter.inProgressTodayTasks" value="false"/>
+        <timeline><![CDATA[2,1,0]]></timeline>
+        <option id="color.recent"><![CDATA[#00cc00 #009900 #009999 #ff9900 #ff0000]]></option>
+    </view>
+    <view id="resource-table">
+        <field id="0" name="Nombre" width="210" order="0"/>
+        <field id="1" name="Función" width="86" order="1"/>
+    </view>
+    <!-- -->
+    <calendars>
+        <day-types>
+            <day-type id="0"/>
+            <day-type id="1"/>
+            <default-week id="1" name="default" sun="1" mon="0" tue="0" wed="0" thu="0" fri="0" sat="1"/>
+            <only-show-weekends value="false"/>
+            <overriden-day-types/>
+            <days/>
+        </day-types>
+    </calendars>
+    <tasks empty-milestones="true">
+        <taskproperties>
+            <taskproperty id="tpd0" name="type" type="default" valuetype="icon"/>
+            <taskproperty id="tpd1" name="priority" type="default" valuetype="icon"/>
+            <taskproperty id="tpd2" name="info" type="default" valuetype="icon"/>
+            <taskproperty id="tpd3" name="name" type="default" valuetype="text"/>
+            <taskproperty id="tpd4" name="begindate" type="default" valuetype="date"/>
+            <taskproperty id="tpd5" name="enddate" type="default" valuetype="date"/>
+            <taskproperty id="tpd6" name="duration" type="default" valuetype="int"/>
+            <taskproperty id="tpd7" name="completion" type="default" valuetype="int"/>
+            <taskproperty id="tpd8" name="coordinator" type="default" valuetype="text"/>
+            <taskproperty id="tpd9" name="predecessorsr" type="default" valuetype="text"/>
+        </taskproperties>
+        <task id="4" uid="17eceec38d8b49e8807794816c61598a" name="Propuesta de proyecto" color="#ff0000" shape="1,0,1,0,0,1,0,1,1,0,1,0,0,1,0,1" meeting="false" start="2026-02-09" duration="12" complete="0" expand="true"/>
+        <task id="0" uid="0f7b804f1d4f4062a57d505933563c26" name="Análisis y diseño" color="#ff9900" shape="1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0" meeting="false" start="2026-02-25" duration="20" complete="0" priority="4" expand="true"/>
+        <task id="1" uid="b0d365a8b13f48f998b4eaac254fd831" name="Desarrollo" color="#009999" shape="1,1,0,0,0,1,1,0,0,0,1,1,1,0,0,1" meeting="false" start="2026-03-25" duration="44" complete="0" expand="true"/>
+        <task id="2" uid="b8322719618d4aaeb2da886d6e18bc06" name="Pruebas" color="#009900" shape="0,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0" meeting="false" start="2026-05-26" duration="10" complete="0" expand="true"/>
+        <task id="3" uid="e641db46271b4f369d3d3d5db9aa9d85" name="Entrega" color="#00cc00" shape="0,1,0,1,0,0,1,0,0,1,0,1,1,0,0,0" meeting="false" start="2026-06-09" duration="14" complete="0" expand="true"/>
+    </tasks>
+    <resources>
+        <resource id="0" name="Product Owner" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="32270"/>
+        </resource>
+        <resource id="1" name="Scrum Master" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="33572"/>
+        </resource>
+        <resource id="2" name="Analista / UX" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="23246"/>
+        </resource>
+        <resource id="3" name="Backend developer 1" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="29616"/>
+        </resource>
+        <resource id="4" name="Backend developer 2" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="29616"/>
+        </resource>
+        <resource id="5" name="Frontend developer" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="24758"/>
+        </resource>
+        <resource id="6" name="QA / Testing" function="Default:0" contacts="" phone="">
+            <rate name="standard" value="27517"/>
+        </resource>
+    </resources>
+    <allocations>
+        <allocation task-id="4" resource-id="0" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="0" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="4" resource-id="1" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="0" resource-id="1" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="1" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="0" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="1" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="1" resource-id="4" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="4" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="1" resource-id="5" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="5" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="2" resource-id="6" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="3" resource-id="6" function="Default:0" responsible="false" load="100.0"/>
+    </allocations>
+    <vacations/>
+    <previous/>
+    <roles roleset-name="Default"/>
+</project>

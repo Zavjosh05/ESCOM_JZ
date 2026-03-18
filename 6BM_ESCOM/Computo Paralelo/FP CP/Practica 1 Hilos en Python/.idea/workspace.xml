@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ChangeListManager">
+    <list default="true" id="d8cc8ff3-9174-4ad3-81a8-a048267f2e9e" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/../Computo paralelo/P1.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../Computo paralelo/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../Computo paralelo/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Redes Neuronales/FP RN/Programas RN FP/1_01_mcculloch_pitts.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Redes Neuronales/FP RN/Programas RN FP/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Redes Neuronales/FP RN/Programas RN FP/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Redes Neuronales/FP RN/Programas RN FP/sample.ipynb" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Jupyter Notebook" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../../../.." />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
+  <component name="ProjectId" id="39RHQ3Zrj5JjOhIzQ2F3sIPS8or" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;ai.playground.ignore.import.keys.banner.in.settings&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;jupyter.general.settings&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="PyConsoleOptionsProvider">
+    <option name="myPythonConsoleState">
+      <console-settings module-name="Computo paralelo" is-module-sdk="true">
+        <option name="myUseModuleSdk" value="true" />
+        <option name="myModuleName" value="Computo paralelo" />
+      </console-settings>
+    </option>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-PY-253.30387.173" />
+        <option value="bundled-python-sdk-4762d8aabb82-6d6dccd035ac-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-253.30387.173" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="d8cc8ff3-9174-4ad3-81a8-a048267f2e9e" name="Changes" comment="" />
+      <created>1770651944164</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1770651944164</updated>
+      <workItem from="1770651945143" duration="444000" />
+      <workItem from="1770820941381" duration="4526000" />
+      <workItem from="1770872765940" duration="62000" />
+      <workItem from="1770907712874" duration="1637000" />
+      <workItem from="1771189782254" duration="43000" />
+      <workItem from="1771252840366" duration="2923000" />
+      <workItem from="1771256358299" duration="2933000" />
+      <workItem from="1771297801350" duration="3789000" />
+      <workItem from="1771305412351" duration="495000" />
+      <workItem from="1771344483305" duration="19000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
