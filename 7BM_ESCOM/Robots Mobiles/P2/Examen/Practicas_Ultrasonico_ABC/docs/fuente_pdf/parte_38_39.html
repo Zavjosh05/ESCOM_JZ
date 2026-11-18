@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><!--FUENTES--><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<codigo archivo="Practica_B_Mapeo/Config.h" desde="11" hasta="29" lado="uno"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">14–15</td><td>Las medidas del robot: largo (del sensor frontal a la parte trasera) y ancho (de un sensor lateral al otro). Sección 6.10.2.</td></tr>
+<tr><td class="ln">18</td><td><code>CELDA_CM</code>: cuánto avanza en cada paso y el tamaño de los cuadros del mapa. Siempre coinciden. De fábrica es de 30 cm para que el robot pueda girar dentro de su celda (sección 6.10.2); en su <code>Config.h</code> quedó en <b>25</b> (el comentario de la línea 17 todavía dice 30).</td></tr>
+<tr><td class="ln">20</td><td>El tiempo de avance por celda no se escribe a mano: se calcula con <code>T_MUERTO_MS + CELDA_CM / CM_POR_SEGUNDO</code>. Por eso cambiar <code>CELDA_CM</code> no obliga a recalibrar la velocidad; con la prueba 5 del programa de calibración lo confirman (3 celdas = 3 × <code>CELDA_CM</code>).</td></tr>
+<tr><td class="ln">21–23</td><td>Los valores que se calibran con la orden <code>K</code>: la velocidad ya en marcha, el tiempo que se pierde al arrancar y frenar, y con qué <code>VELOCIDAD_AVANCE</code> se midió (sección 6.10.1).</td></tr>
+<tr><td class="ln">27</td><td><code>MAPA_N</code>: celdas por lado. Con su valor actual, <b>10 celdas de 25 cm</b>, el mapa mide 2.5 × 2.5 m y el robot puede alejarse 4 celdas (1 m) del inicio. De fábrica eran 20 de 30 cm: 6 × 6 m y 2.7 m de alcance. Máximo 25: si ponen más, el programa no compila (no cabe en la RAM).</td></tr>
+</tbody></table>
+<div class="caja aviso"><span class="t">Sus valores actuales: celdas de 25 cm y mapa de 10 × 10</span>
+<p>El resto del documento explica con los valores de fábrica (30 cm y 20 × 20), pero todo se calcula a partir de <code>CELDA_CM</code> y <code>MAPA_N</code>, así que funciona igual con los suyos. Dos cosas cambian:</p>
+<ul><li>El círculo que barren las esquinas al girar mide 30 cm y ya no cabe completo en una celda de 25: al girar junto a una mesa puede rozarla (sección 6.10.2).</li>
+<li>Con 10 × 10 el robot llega al borde del mapa a 1 m del inicio y ahí deja de avanzar en esa dirección («No avanzo: saldría del mapa»). Si el salón es más grande, suban <code>MAPA_N</code>.</li></ul></div>
+
+<table><thead><tr><th>Si quieren…</th><th style="width:230pt">Cambien en <code>Config.h</code></th></tr></thead><tbody>
+<tr><td>que vaya más rápido o más lento</td><td><code>VELOCIDAD_AVANCE</code> (sección 6.10.1)</td></tr>
+<tr><td>que avance más o menos en cada paso</td><td><code>CELDA_CM</code></td></tr>
+<tr><td>que pueda alejarse más del inicio</td><td><code>MAPA_N</code> (hasta 25) o <code>CELDA_CM</code></td></tr>
+<tr><td>que recorra más en total</td><td><code>MAX_PASOS</code></td></tr>
+<tr><td>que se acerque más o menos antes de avanzar</td><td><code>MARGEN_FRENTE_CM</code> (se suma a la celda: 25 + 20 = 45 cm con sus valores)</td></tr>
+<tr><td>que frene antes o después durante el avance</td><td><code>DIST_ALTO_AVANCE_CM</code></td></tr>
+<tr><td>que explore solo al encender, sin cable</td><td><code>ARRANQUE_AUTOMATICO_MS</code></td></tr>
+<tr><td>que frene más suave (si el UNO o el ESP32 se reinician)</td><td><code>FRENO_PWM</code> (150) o <code>FRENO_MS 0</code></td></tr>
+<tr><td>que siga solo después de un reinicio</td><td><code>REANUDAR_TRAS_REINICIO</code> (sección 6.13)</td></tr>
+</tbody></table>
+<p>Al encender (o con la orden <code>H</code>) el robot imprime un resumen: tamaño de celda, tamaño del mapa en metros, hasta dónde puede alejarse, milisegundos por celda y las distancias de seguridad. En la práctica C no hay que hacer nada más: el UNO le manda <code>CELDA_CM</code> y <code>MAPA_N</code> a Python en la línea <code>N</code> y la ventana se ajusta sola (sección 7.3).</p>
+<div class="caja aviso"><span class="t">Sin calibrar, el mapa sale torcido</span>Los valores de fábrica son solo un punto de partida. Cada robot, piso y batería da algo distinto. Calibren con la batería cargada, en el piso del salón y con el freno activo (si cambian <code>FRENO_MS</code> o <code>VEL_AVANCE</code>, recalibren).</div>
+<table><thead><tr><th style="width:70pt">Qué</th><th>Cómo</th><th style="width:60pt">Orden</th></tr></thead><tbody>
+<tr><td>Avance</td><td>Manden <code>K</code>: el robot avanza unas celdas seguidas (~1 m). Midan con cinta y escriban lo que avanzó, por ejemplo <code>K87</code>. Repitan 2 o 3 veces hasta que salga ~1 m. Con dos pruebas el programa ajusta la velocidad y el tiempo muerto. Al final imprime los tres valores para copiarlos en <code>Config.h</code>.</td><td><code>K</code>, <code>K87</code></td></tr>
+<tr><td>Giro de 90°</td><td>Manden <code>R</code> cuatro veces: el robot debe quedar viendo hacia donde empezó. Si se pasa, bajen el tiempo; si le falta, súbanlo. El robot imprime los dos valores para <code>Config.h</code> (<code>T_GIRO90_MS_INICIAL</code> y <code>VEL_GIRO_CALIBRACION</code>).</td><td><code>Q450</code></td></tr>
+<tr><td>Ir recto</td><td>Si al avanzar se va de lado, súmenle PWM a la rueda derecha (o réstenle con negativo).</td><td><code>A5</code>, <code>A-5</code></td></tr>
+<tr><td>Rumbo con la pared</td><td>Activado por defecto. Para comparar el mapa con y sin esta ayuda.</td><td><code>W1</code> / <code>W0</code></td></tr>
+</tbody></table>
+</body></html>

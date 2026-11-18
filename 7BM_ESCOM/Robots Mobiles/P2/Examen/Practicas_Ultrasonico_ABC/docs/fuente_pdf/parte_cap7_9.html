@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><!--FUENTES--><link rel="stylesheet" href="estilo.css"></head>
+<body>
+
+<!-- ===================================================== CAPITULO 7 -->
+<div class="kicker">Capítulo 7</div>
+<h1>Práctica C: el mapa por WiFi</h1>
+<p class="lead">El robot sigue haciendo exactamente lo de la práctica B. Lo nuevo es que, después de cada medición, le manda a la computadora dónde está, qué midió y su mapa, y la computadora lo dibuja mientras se forma.</p>
+
+<h2>7.1 Tres programas, una cadena</h2>
+<figure>
+<svg class="svg" viewBox="0 0 504 160" width="504">
+  <defs>
+    <marker id="fn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#e8650a"/></marker>
+    <marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker>
+  </defs>
+  <text x="162" y="20" font-size="8.5" font-weight="700" fill="#e8650a" text-anchor="middle">cable serial (UART)</text>
+  <text x="342" y="20" font-size="8.5" font-weight="700" fill="#7c3aed" text-anchor="middle">WiFi · puerto 83</text>
+  <rect x="8" y="34" width="130" height="62" rx="7" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.6"/>
+  <text x="73" y="56" font-size="10" font-weight="700" fill="#0e8a7c" text-anchor="middle">Arduino UNO</text>
+  <text x="73" y="70" font-size="7.6" fill="#3d4756" text-anchor="middle">mide y hace el mapa</text>
+  <text x="73" y="83" font-size="6.8" class="m" fill="#5f6b7a" text-anchor="middle">Practica_C_UNO.ino</text>
+  <rect x="187" y="34" width="130" height="62" rx="7" fill="#fdf0e6" stroke="#e8650a" stroke-width="1.6"/>
+  <text x="252" y="56" font-size="10" font-weight="700" fill="#e8650a" text-anchor="middle">ESP32-CAM</text>
+  <text x="252" y="70" font-size="7.6" fill="#3d4756" text-anchor="middle">guarda y publica</text>
+  <text x="252" y="83" font-size="6.8" class="m" fill="#5f6b7a" text-anchor="middle">telemetria.cpp</text>
+  <rect x="366" y="34" width="130" height="62" rx="7" fill="#eaf1fe" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="431" y="56" font-size="10" font-weight="700" fill="#2563eb" text-anchor="middle">PC (Python)</text>
+  <text x="431" y="70" font-size="7.6" fill="#3d4756" text-anchor="middle">reconstruye y dibuja</text>
+  <text x="431" y="83" font-size="6.8" class="m" fill="#5f6b7a" text-anchor="middle">mapa_wifi.py</text>
+  <line x1="138" y1="54" x2="185" y2="54" stroke="#e8650a" stroke-width="2.2" marker-end="url(#fn)"/>
+  <text x="161" y="48" font-size="6.6" class="m" fill="#e8650a" text-anchor="middle">T, M</text>
+  <line x1="187" y1="80" x2="140" y2="80" stroke="#e8650a" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#fn)"/>
+  <text x="163" y="91" font-size="6.6" class="m" fill="#e8650a" text-anchor="middle">%G#</text>
+  <line x1="317" y1="54" x2="364" y2="54" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#fm)"/>
+  <text x="341" y="48" font-size="6.2" class="m" fill="#7c3aed" text-anchor="middle">/historial</text>
+  <line x1="366" y1="80" x2="319" y2="80" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#fm)"/>
+  <text x="343" y="91" font-size="6.2" class="m" fill="#7c3aed" text-anchor="middle">/cmd</text>
+  <path d="M252 96 L252 116 L431 116 L431 98" fill="none" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="1 2.5" marker-end="url(#fm)"/>
+  <text x="342" y="128" font-size="7.4" fill="#7c3aed" text-anchor="middle">video: WebSocket del puerto 82 (el mismo del proyecto YOLO)</text>
+  <text x="252" y="151" font-size="7.4" fill="#5f6b7a" text-anchor="middle">línea gruesa: telemetría y mapa hacia la PC · línea rayada: órdenes hacia el robot · punteada: video</text>
+</svg>
+<figcaption><b>Figura 26.</b> La arquitectura de la práctica C. Es la misma idea del proyecto YOLO, pero ahora la información importante va del robot hacia la PC. La telemetría usa el puerto 83 y el video el 82: son dos servidores distintos del mismo ESP32.</figcaption>
+</figure>
+<p>En el proyecto YOLO el cable serial solo iba del ESP32 al UNO (órdenes). Ahora es de <b>dos sentidos</b>: las órdenes bajan (<code>%G#</code>) y la telemetría y el mapa suben (<code>T,…</code> y <code>M,…</code>). El video sigue igual, por el WebSocket del puerto 82; para la cámara no se abrió ningún puerto nuevo.</p>
+<div class="caja analogia"><span class="t">Analogía</span>El UNO es el explorador que camina y anota. El ESP32 es el radio-operador: recibe las notas por el cable y las tiene listas para quien pregunte. La PC es la oficina que pregunta «¿hay notas nuevas?» varias veces por segundo, pasa en limpio su propio plano con las notas y lo compara con el plano del explorador.</div>
+
+<h2>7.2 El divisor de voltaje</h2>
+<p>El UNO habla a 5 V y el ESP32 escucha a 3.3 V. Dos resistencias en serie reparten el voltaje: la de 2 kΩ se queda con 2/3 y eso es lo que llega al ESP32.</p>
+<figure>
+<svg class="svg" viewBox="0 0 504 165" width="504">
+  <text x="252" y="16" font-size="9" font-weight="600" fill="#1f2733" text-anchor="middle">5 V × 2k / (1k + 2k) = 3.33 V</text>
+  <rect x="10" y="34" width="112" height="52" rx="6" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.5"/>
+  <text x="66" y="55" font-size="9.5" font-weight="700" fill="#0e8a7c" text-anchor="middle">UNO</text>
+  <text x="66" y="70" font-size="7.4" fill="#3d4756" text-anchor="middle">D1 (TX) · 5 V</text>
+  <rect x="382" y="34" width="112" height="52" rx="6" fill="#fdf0e6" stroke="#e8650a" stroke-width="1.5"/>
+  <text x="438" y="55" font-size="9.5" font-weight="700" fill="#e8650a" text-anchor="middle">ESP32</text>
+  <text x="438" y="70" font-size="7.4" fill="#3d4756" text-anchor="middle">GPIO15 (RX)</text>
+  <path d="M122 60 L168 60 l4 -6 l8 12 l8 -12 l8 12 l8 -12 l8 12 l4 -6 L300 60 L382 60" fill="none" stroke="#1f2733" stroke-width="1.5"/>
+  <text x="145" y="52" font-size="7.6" fill="#0e8a7c" text-anchor="middle">5 V</text>
+  <text x="194" y="46" font-size="8" font-weight="600" fill="#1f2733" text-anchor="middle">1 kΩ</text>
+  <text x="340" y="52" font-size="7.6" fill="#e8650a" text-anchor="middle">3.3 V</text>
+  <circle cx="300" cy="60" r="2.6" fill="#1f2733"/>
+  <path d="M300 60 L300 78 l-6 4 l12 8 l-12 8 l12 8 l-12 8 l6 4 L300 140" fill="none" stroke="#1f2733" stroke-width="1.5"/>
+  <text x="314" y="104" font-size="8" font-weight="600" fill="#1f2733">2 kΩ</text>
+  <path d="M66 86 L66 140 L438 140 L438 86" fill="none" stroke="#1f2733" stroke-width="1.5"/>
+  <text x="252" y="155" font-size="7.6" fill="#3d4756" text-anchor="middle">GND (común a las dos placas)</text>
+</svg>
+<figcaption><b>Figura 27.</b> El divisor en el cable UNO → ESP32. El cable ESP32 → UNO (GPIO13 → D0) se queda como estaba: 3.3 V el UNO sí lo entiende como 1.</figcaption>
+</figure>
+<div class="caja aviso"><span class="t">Revisen el shield</span>Con el multímetro, midan si el shield une D1 directamente con el pin del ESP32. Si hay 0 Ω entre ellos, hagan esa conexión con cables y el divisor, no a través del shield. Si no tienen 2 kΩ: dos de 1 kΩ en serie, o 10 kΩ y 20 kΩ.</div>
+
+<h2>7.3 Lo que manda el UNO</h2>
+<p>El UNO manda texto simple separado por comas, una línea por mensaje. Hay cuatro tipos y se distinguen por la primera letra. Los ejemplos usan su <code>Config.h</code> actual (mapa de 10 × 10, celdas de 25 cm):</p>
+<table><thead><tr><th style="width:150pt">Línea</th><th>Cuándo</th><th>Para qué</th></tr></thead><tbody>
+<tr><td><code>T,42,5,7,0,67.2,24.1,43.0</code></td><td>en cada observación (y cada 1 s repetida)</td><td>telemetría del apunte: seq, pose y las tres distancias</td></tr>
+<tr><td><code>M,7,???..#..??</code></td><td>en cada observación, solo las filas que cambiaron; todas con la orden <code>I</code></td><td>una fila del mapa del UNO (fila y = 7), con los mismos <code>? . #</code> del Monitor Serie</td></tr>
+<tr><td><code>N,10,25.0,22.5,20.0</code></td><td>al encender, al borrar el mapa y con la orden <code>I</code></td><td>celdas por lado, cm por celda, largo y ancho del robot</td></tr>
+<tr><td><code>Z</code></td><td>al encender y al borrar el mapa</td><td>empezar de cero</td></tr>
+</tbody></table>
+<figure>
+<svg class="svg" viewBox="0 0 504 92" width="504">
+  <g font-size="9" class="m" text-anchor="middle">
+    <rect x="58" y="10" width="24" height="26" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="70" y="27">T</text>
+    <text x="88" y="27" fill="#9aa5b4">,</text>
+    <rect x="94" y="10" width="30" height="26" rx="3" fill="#f3effd" stroke="#7c3aed"/><text x="109" y="27">42</text>
+    <text x="130" y="27" fill="#9aa5b4">,</text>
+    <rect x="136" y="10" width="26" height="26" rx="3" fill="#e8f6f3" stroke="#0e8a7c"/><text x="149" y="27">5</text>
+    <text x="168" y="27" fill="#9aa5b4">,</text>
+    <rect x="174" y="10" width="26" height="26" rx="3" fill="#e8f6f3" stroke="#0e8a7c"/><text x="187" y="27">7</text>
+    <text x="206" y="27" fill="#9aa5b4">,</text>
+    <rect x="212" y="10" width="26" height="26" rx="3" fill="#e8f6f3" stroke="#0e8a7c"/><text x="225" y="27">0</text>
+    <text x="244" y="27" fill="#9aa5b4">,</text>
+    <rect x="250" y="10" width="44" height="26" rx="3" fill="#eaf1fe" stroke="#2563eb"/><text x="272" y="27">67.2</text>
+    <text x="300" y="27" fill="#9aa5b4">,</text>
+    <rect x="306" y="10" width="44" height="26" rx="3" fill="#eaf1fe" stroke="#2563eb"/><text x="328" y="27">24.1</text>
+    <text x="356" y="27" fill="#9aa5b4">,</text>
+    <rect x="362" y="10" width="44" height="26" rx="3" fill="#eaf1fe" stroke="#2563eb"/><text x="384" y="27">43.0</text>
+    <rect x="412" y="10" width="26" height="26" rx="3" fill="#f2f4f7" stroke="#9aa5b4"/><text x="425" y="27">\n</text>
+  </g>
+  <g font-size="7.4" fill="#3d4756" text-anchor="middle">
+    <text x="70" y="50">tipo</text><text x="109" y="50">seq</text><text x="149" y="50">x</text><text x="187" y="50">y</text>
+    <text x="225" y="50">dir (N)</text><text x="272" y="50">frente</text><text x="328" y="50">izquierda</text><text x="384" y="50">derecha</text>
+  </g>
+  <text x="248" y="76" font-size="7.6" fill="#5f6b7a" text-anchor="middle">≈ 30 letras · a 115200 baudios tarda unos 3 ms en viajar por el cable</text>
+</svg>
+<figcaption><b>Figura 28.</b> Una línea de telemetría. Se puede leer a simple vista en el Monitor Serie, lo que facilita mucho depurar.</figcaption>
+</figure>
+<table><thead><tr><th style="width:120pt">Campo</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>T</code></td><td>Marca de telemetría: así el ESP32 sabe que no es otro mensaje.</td></tr>
+<tr><td><code>seq</code></td><td>Número de secuencia. Sube con cada observación nueva. Si Python ve 41 y luego 43, sabe que se perdió el 42.</td></tr>
+<tr><td><code>x, y, dir</code></td><td>La pose del robot cuando midió (0 = N, 1 = E, 2 = S, 3 = O).</td></tr>
+<tr><td><code>frente, izquierda, derecha</code></td><td>Las tres distancias ya filtradas, en cm, con un decimal. −1.0 = sin eco.</td></tr>
+</tbody></table>
+<div class="caja"><span class="t">Dos mapas en la PC</span>El apunte pide que Python reconstruya el mapa con la telemetría: recibe la pose y las tres distancias y las convierte él mismo a coordenadas globales (puntos 14 y 15 de «Qué debe demostrar la Práctica C»). Eso se hace. Además el UNO manda su mapa (las líneas <code>M</code>) y la ventana muestra los dos lado a lado: si son iguales, la transmisión y la geometría de Python están bien. La PC no le corrige nada al robot: solo recibe; las órdenes son únicamente para moverlo.</div>
+
+<!-- ------------------------------------------------ UNO -->
+<div class="lado uno">Lado que envía · Arduino UNO</div>
+<h2>7.4 UNO · mandar la telemetría y el mapa</h2>
+<codigo archivo="Practica_C_WiFi/1_UNO/Practica_C_UNO/Practica_C_UNO.ino" desde="25" hasta="59" lado="uno"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">32–45</td><td>Escribe la línea campo por campo. <code>Serial.print(d, 1)</code> imprime con un decimal. <code>println</code> agrega el fin de línea <code>\n</code>.</td></tr>
+<tr><td class="ln">50–55</td><td>Cada observación nueva: sube <code>secuencia</code>, guarda una <b>copia</b> de la pose y de las distancias, y manda la línea.</td></tr>
+<tr><td class="ln">52</td><td>Se copia la pose en ese instante. Si se mandara después de moverse, la pose ya sería la siguiente celda y el mapa saldría corrido.</td></tr>
+<tr><td class="ln">57–59</td><td><b>Latido</b>: cada 1 s repite la última línea con el <b>mismo</b> seq. Python la ignora si ya la tenía, pero si el ESP32 se reinició, así recupera el último estado.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/1_UNO/Practica_C_UNO/Practica_C_UNO.ino" desde="61" hasta="91" lado="uno"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">63–64</td><td>Recorre las filas del mapa, pero solo manda las que cambiaron. <code>Mapa.cpp</code> anota en <code>filasCambiadas</code> (un bit por fila) cada fila que toca.</td></tr>
+<tr><td class="ln">65–69</td><td>Manda <code>M,y,</code> y el símbolo de cada celda: <code>MAPA_N</code> letras por fila (10 con su <code>Config.h</code>).</td></tr>
+<tr><td class="ln">71</td><td>Ya se mandaron: se borran las marcas.</td></tr>
+<tr><td class="ln">75–84</td><td>La línea <code>N</code>: tamaño del mapa y del robot. Así Python dibuja el mapa del tamaño correcto sin que nadie tenga que escribir nada.</td></tr>
+<tr><td class="ln">86–91</td><td>En la práctica C, en lugar de <code>observar()</code> se llama a esta función: observa, manda la telemetría y las filas que cambiaron.</td></tr>
+</tbody></table>
+<p>Una observación cambia de 3 a 6 filas: con el mapa de 10 × 10 son unas 100 a 150 letras por el cable (~10 ms a 115200 baudios). Con <code>MOVIMIENTO_CONTINUO 1</code> (como en la práctica B) el robot no se detiene en cada celda: al pasar por el centro de cada una actualiza su mapa con las lecturas en marcha y manda la telemetría y las filas, así que el mapa de la PC avanza al ritmo del robot.</p>
+
+<h3>La orden I: mandar el mapa completo otra vez</h3>
+<p>Si el ESP32 se reinicia (sección 7.7), pierde las filas que tenía guardadas, pero el UNO sigue con su mapa completo. Para recuperarlo, el ESP32 le manda <code>%I#</code> al arrancar y el UNO responde con la línea <code>N</code> y <b>todas</b> las filas, no solo las que cambiaron.</p>
+<codigo archivo="Practica_C_WiFi/1_UNO/Practica_C_UNO/Practica_C_UNO.ino" desde="407" hasta="414" lado="uno"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">410</td><td>El mapa en texto para el Monitor Serie (como antes).</td></tr>
+<tr><td class="ln">411</td><td>Primero la línea <code>N</code>: el ESP32 deja su copia en blanco y ya sabe el tamaño.</td></tr>
+<tr><td class="ln">412–413</td><td>Marca todas las filas como cambiadas (todos los bits en 1) y las manda con la misma función de siempre.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/1_UNO/Practica_C_UNO/Practica_C_UNO.ino" desde="370" hasta="375" lado="uno"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">375</td><td>Cualquier orden cuenta como «alguien está usando el robot» y cancela el arranque automático (<code>ARRANQUE_AUTOMATICO_MS</code>). La <code>I</code> no: la manda el ESP32 solo, al encender, y si contara, el robot ya nunca arrancaría solo.</td></tr>
+</tbody></table>
+
+<!-- ------------------------------------------------ ESP32 -->
+<div class="lado esp">Intermediario · ESP32-CAM</div>
+<h2>7.5 ESP32 · leer y validar</h2>
+<p>El ESP32 junta letra por letra lo que llega por el cable hasta encontrar un salto de línea. Recién entonces revisa la línea completa.</p>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="181" hasta="209" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">185–193</td><td>Si quedó texto sin salto de línea más de 300 ms (una pregunta del programa de calibración), se muestra igual. Una línea de telemetría a medias no.</td></tr>
+<tr><td class="ln">194–196</td><td>Mientras haya letras en el cable, saca una y anota cuándo llegó.</td></tr>
+<tr><td class="ln">197–199</td><td>Cuenta bytes y líneas para el diagnóstico del cable (el aviso <code>ENLACE UNO-&gt;ESP32</code>).</td></tr>
+<tr><td class="ln">200–204</td><td>Salto de línea: cierra el texto con <code>\0</code>, quita un <code>\r</code> si lo hay y manda la línea a revisar.</td></tr>
+<tr><td class="ln">205–207</td><td>Cualquier otra letra se agrega. Si la línea fuera más larga de 127 letras, se recorta (y luego no pasa la revisión).</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="75" hasta="111" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">76</td><td>¿Empieza con <code>T,</code>? Es telemetría.</td></tr>
+<tr><td class="ln">78</td><td><code>sscanf</code> intenta leer los 7 números con el formato exacto. Devuelve cuántos logró leer.</td></tr>
+<tr><td class="ln">79–83</td><td>Si no son 7 (una línea cortada por ruido) o la dirección no está entre 0 y 3, se tira completa. Así un paquete a medias nunca cambia la pose a valores raros. Se cuenta en <code>lineasMalas</code>.</td></tr>
+<tr><td class="ln">85–89</td><td>Si el seq es menor al anterior, el UNO se reinició: empieza un mapa nuevo.</td></tr>
+<tr><td class="ln">90–99</td><td>Guarda el paquete. <code>portENTER_CRITICAL</code> evita que el servidor web lea los datos justo mientras se están escribiendo. Si es un latido (mismo seq), solo actualiza el último; si es nuevo, también lo agrega al historial.</td></tr>
+<tr><td class="ln">103–109</td><td><b>Nuevo.</b> La primera línea <code>T</code> que llega después de encender el ESP32: le pide al UNO su mapa completo (<code>%I#</code>, sección 7.4). Si el ESP32 se reinició a media exploración, así su <code>/mapa</code> vuelve a estar completo en menos de un segundo.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="112" hasta="150" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">112–116</td><td>Una fila del mapa: lee el número de fila y busca dónde empiezan los símbolos.</td></tr>
+<tr><td class="ln">117–120</td><td>La misma idea que con la telemetría: si la fila es muy larga o trae algo que no sea <code>? . #</code> (ruido en el cable), se tira completa.</td></tr>
+<tr><td class="ln">121–125</td><td>Copia la fila y sube <code>mapaVersion</code>. Python compara ese número para saber si tiene que volver a pedir el mapa.</td></tr>
+<tr><td class="ln">128–142</td><td>La línea <code>N</code>: guarda el tamaño del mapa y del robot y deja el mapa en blanco.</td></tr>
+<tr><td class="ln">143–147</td><td>La línea <code>Z</code>: mapa nuevo.</td></tr>
+<tr><td class="ln">148–149</td><td>Todo lo demás (el mapa en texto que imprime el UNO, mensajes con <code>#</code>) se muestra en el Monitor Serie del ESP32 como <code>UNO&gt; …</code> y en la consola <code>/calibrar</code>.</td></tr>
+</tbody></table>
+
+<h2>7.6 ESP32 · el historial y el mapa</h2>
+<p>El apunte propone <code>/telemetry</code>, que devuelve solo el último paquete. Funciona, pero si Python tarda un poco en preguntar y el robot hizo dos observaciones, se pierde una. Por eso el ESP32 guarda los últimos 64 y además ofrece <code>/historial</code>.</p>
+<figure>
+<svg class="svg" viewBox="0 0 504 118" width="504">
+  <text x="10" y="14" font-size="8.5" font-weight="700" fill="#e8650a">ESP32 · historial (últimos 64 paquetes)</text>
+  <g font-size="7.6" class="m" text-anchor="middle">
+    <rect x="10" y="24" width="46" height="24" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="33" y="39">seq 37</text>
+    <rect x="60" y="24" width="46" height="24" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="83" y="39">seq 38</text>
+    <rect x="110" y="24" width="46" height="24" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="133" y="39">seq 39</text>
+    <rect x="160" y="24" width="46" height="24" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="183" y="39">seq 40</text>
+    <rect x="210" y="24" width="46" height="24" rx="3" fill="#fdf0e6" stroke="#e8650a"/><text x="233" y="39">seq 41</text>
+    <rect x="260" y="24" width="46" height="24" rx="3" fill="#f3effd" stroke="#7c3aed" stroke-width="1.5"/><text x="283" y="39">seq 42</text>
+    <rect x="310" y="24" width="46" height="24" rx="3" fill="#f3effd" stroke="#7c3aed" stroke-width="1.5"/><text x="333" y="39">seq 43</text>
+    <rect x="360" y="24" width="46" height="24" rx="3" fill="#f3effd" stroke="#7c3aed" stroke-width="1.5"/><text x="383" y="39">seq 44</text>
+    <rect x="410" y="24" width="46" height="24" rx="3" fill="#f3effd" stroke="#7c3aed" stroke-width="1.5"/><text x="433" y="39">seq 45</text>
+    <text x="474" y="39" fill="#9aa5b4">…</text>
+  </g>
+  <line x1="258" y1="20" x2="258" y2="56" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="150" y="72" font-size="7.8" fill="#2563eb" text-anchor="middle">Python pide</text>
+  <text x="150" y="84" font-size="7.6" class="m" fill="#2563eb" text-anchor="middle">GET /historial?desde=41</text>
+  <text x="358" y="72" font-size="7.8" fill="#7c3aed" text-anchor="middle">el ESP32 responde</text>
+  <text x="358" y="84" font-size="7.6" fill="#7c3aed" text-anchor="middle">solo los seq 42, 43, 44 y 45</text>
+  <text x="252" y="108" font-size="7.8" fill="#3d4756" text-anchor="middle">Aunque Python consulte tarde, no se pierde ninguna observación</text>
+</svg>
+<figcaption><b>Figura 29.</b> Python dice cuál fue el último que recibió y el ESP32 le manda solo lo que le falta.</figcaption>
+</figure>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="262" hasta="311" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">267–274</td><td>Cada petición pide su propia memoria (con <code>malloc</code>): una copia del historial y el texto de la respuesta. Hay dos servidores, el 82 y el 83, que pueden atender <code>/historial</code> al mismo tiempo. Si no hay memoria, responde error 500.</td></tr>
+<tr><td class="ln">275–280</td><td>Lee el número que viene en la dirección: <code>?desde=41</code> → 41. Si no viene, vale −1 (manda todo).</td></tr>
+<tr><td class="ln">284–290</td><td>Copia el historial de forma protegida para poder armar la respuesta con calma, sin bloquear la recepción.</td></tr>
+<tr><td class="ln">293–297</td><td>Empieza el JSON con el número de mapa, el último seq, cuántas líneas malas ha habido, <code>mv</code> (la versión del mapa del UNO) y tres datos nuevos del ESP32: <code>boot</code> (un número al azar que cambia en cada arranque), <code>up</code> (segundos encendido) y <code>rst</code> (por qué se reinició la última vez). Python los usa en la sección 7.8.</td></tr>
+<tr><td class="ln">299–305</td><td>Agrega solo los paquetes con seq mayor a <code>desde</code>, separados por comas.</td></tr>
+<tr><td class="ln">306–310</td><td>Libera la copia, cierra el JSON y manda <b>toda la respuesta de un jalón</b> con <code>httpd_resp_send</code>.</td></tr>
+</tbody></table>
+<div class="caja aviso"><span class="t">Por qué una sola respuesta y sin Nagle (antes era lento)</span>Antes la respuesta salía «en pedazos» (<code>send_chunk</code>): un envío por cada paquete. TCP tiene una regla, el algoritmo de Nagle, que guarda los envíos chiquitos hasta que la PC confirma el anterior, y Windows tarda hasta 200 ms en confirmar. Resultado: cada consulta de Python esperaba de más y el mapa se actualizaba a tirones. Ahora la respuesta se arma completa en memoria y sale en un solo envío, y además se apaga Nagle (<code>TCP_NODELAY</code>) en cada conexión:</div>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="219" hasta="238" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">222–224</td><td>Saca el «socket» (la conexión) de esta petición y le apaga Nagle: lo que se manda sale de inmediato.</td></tr>
+<tr><td class="ln">225–227</td><td>Cabeceras: es JSON, se puede pedir desde cualquier página y no se guarda en caché.</td></tr>
+<tr><td class="ln">231–238</td><td><code>agregar()</code> escribe al final del texto que se está armando y avanza <code>pos</code>, sin pasarse nunca del tamaño de la memoria pedida (si no cabe, recorta en vez de escribir fuera).</td></tr>
+</tbody></table>
+<p><code>/mapa</code> funciona igual: copia las filas de forma protegida y arma todo el JSON antes de mandarlo.</p>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="336" hasta="348" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">338–340</td><td>Empieza el JSON con la versión, el número de mapa, el <code>boot</code>, el tamaño del mapa y las medidas del robot.</td></tr>
+<tr><td class="ln">341–343</td><td>Una cadena por fila: <code>filas[0]</code> es y = 0 (el sur), igual que en el UNO.</td></tr>
+<tr><td class="ln">345–347</td><td>Cierra el JSON, lo manda de una vez y libera la memoria.</td></tr>
+</tbody></table>
+<div class="caja aviso"><span class="t">Por qué la telemetría tiene su propio puerto (83)</span>El servidor del puerto 82 también manda el video, y mientras manda un cuadro no atiende nada más. Con WiFi lento un cuadro tarda segundos: Python no recibía respuesta, el mapa se veía «congelado» mientras el robot se movía y luego cambiaba de golpe. Por eso el ESP32 abre un segundo servidor en el puerto 83 solo con <code>/telemetry</code>, <code>/historial</code>, <code>/mapa</code> y <code>/cmd</code>. Ahí no hay video y siempre responde rápido. <code>mapa_wifi.py</code> usa el 83 para todo eso y el 82 solo para el video.</div>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="406" hasta="415" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">409–410</td><td>Puerto 83 y su puerto interno de control (distinto al del 82).</td></tr>
+<tr><td class="ln">411–412</td><td>Hasta 3 conexiones; si llega una cuarta, cierra la que lleva más tiempo sin usarse (LRU).</td></tr>
+<tr><td class="ln">413</td><td>Memoria de trabajo (pila) de 6144 bytes. Con 4096 quedaba muy justa para armar textos con números decimales.</td></tr>
+<tr><td class="ln">415</td><td>Si este servidor arranca primero, también elige el número <code>boot</code> de este encendido.</td></tr>
+</tbody></table>
+<table><thead><tr><th style="width:96pt">Dirección (puerto 83, y también 82)</th><th>Devuelve</th></tr></thead><tbody>
+<tr><td><code>/telemetry</code></td><td><code>{"seq":42,"x":5,"y":7,"dir":0,"front":67.2,"left":24.1,"right":43.0,"ms":…,"mapa":3}</code></td></tr>
+<tr><td><code>/historial?desde=41</code></td><td><code>{"mapa":3,"ultimo":45,"malas":0,"mv":118,"boot":91827364,"up":53,"rst":"BROWNOUT (…)","paquetes":[…]}</code></td></tr>
+<tr><td><code>/mapa</code></td><td><code>{"version":118,"mapa":3,"boot":91827364,"n":10,"celda":25.0,"largo":22.5,"ancho":20.0,"filas":["???…",…]}</code></td></tr>
+<tr><td><code>/cmd?c=G</code></td><td>Manda <code>%G#</code> al UNO y responde <code>{"ok":true}</code></td></tr>
+<tr><td><code>/</code> (solo 82)</td><td>La página del proyecto YOLO: video, botones y la telemetría en texto</td></tr>
+<tr><td><code>/ws</code> (solo 82)</td><td>El WebSocket del video (lo usa la página y el botón «Ver cámara» de Python)</td></tr>
+</tbody></table>
+
+<h2>7.7 ESP32 · si se reinicia solo</h2>
+<p>En los archivos <code>telemetria_*.csv</code> de sus pruebas del 13 de noviembre está la pista. La columna <code>ms_esp32</code> es el reloj del ESP32 (cuántos milisegundos lleva encendido) cuando recibió cada paquete. Ese reloj solo puede crecer… salvo que el ESP32 se reinicie. Y eso es lo que pasaba:</p>
+<figure>
+<svg class="svg" viewBox="0 0 504 175" width="504">
+<line x1="48" x2="488" y1="132.0" y2="132.0" stroke="#e3e7ec"/>
+<text x="42" y="135.0" font-size="8" fill="#5f6b7a" text-anchor="end">0</text>
+<line x1="48" x2="488" y1="94.5" y2="94.5" stroke="#e3e7ec"/>
+<text x="42" y="97.5" font-size="8" fill="#5f6b7a" text-anchor="end">5</text>
+<line x1="48" x2="488" y1="57.0" y2="57.0" stroke="#e3e7ec"/>
+<text x="42" y="60.0" font-size="8" fill="#5f6b7a" text-anchor="end">10</text>
+<line x1="48" x2="488" y1="19.5" y2="19.5" stroke="#e3e7ec"/>
+<text x="42" y="22.5" font-size="8" fill="#5f6b7a" text-anchor="end">15</text>
+<text x="48.0" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">0</text>
+<text x="96.9" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">10</text>
+<text x="145.8" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">20</text>
+<text x="194.7" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">30</text>
+<text x="243.6" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">40</text>
+<text x="292.4" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">50</text>
+<text x="341.3" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">60</text>
+<text x="390.2" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">70</text>
+<text x="439.1" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">80</text>
+<text x="488.0" y="144" font-size="8" fill="#5f6b7a" text-anchor="middle">90</text>
+<text x="268.0" y="157" font-size="8.5" fill="#3d4756" text-anchor="middle">segundos desde que el robot empezó a explorar</text>
+<text x="12" y="72.0" font-size="8.5" fill="#3d4756" text-anchor="middle" transform="rotate(-90 12 72.0)">s encendido del ESP32</text>
+<line x1="48.0" y1="132.0" x2="88.5" y2="69.8" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="79.0" cy="84.4" r="2.1" fill="#e8650a"/>
+<circle cx="83.2" cy="78.1" r="2.1" fill="#e8650a"/>
+<circle cx="85.8" cy="73.9" r="2.1" fill="#e8650a"/>
+<circle cx="88.5" cy="69.8" r="2.1" fill="#e8650a"/>
+<line x1="95.2" y1="132.0" x2="136.2" y2="69.1" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="100.2" cy="124.3" r="2.1" fill="#e8650a"/>
+<circle cx="107.7" cy="112.9" r="2.1" fill="#e8650a"/>
+<circle cx="111.4" cy="107.2" r="2.1" fill="#e8650a"/>
+<circle cx="114.0" cy="103.1" r="2.1" fill="#e8650a"/>
+<circle cx="116.8" cy="98.9" r="2.1" fill="#e8650a"/>
+<circle cx="122.4" cy="90.3" r="2.1" fill="#e8650a"/>
+<circle cx="129.8" cy="78.9" r="2.1" fill="#e8650a"/>
+<circle cx="133.4" cy="73.4" r="2.1" fill="#e8650a"/>
+<circle cx="136.2" cy="69.1" r="2.1" fill="#e8650a"/>
+<path d="M95.2 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="142.4" y1="132.0" x2="162.1" y2="101.9" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="147.4" cy="124.4" r="2.1" fill="#e8650a"/>
+<circle cx="154.8" cy="113.1" r="2.1" fill="#e8650a"/>
+<circle cx="162.1" cy="101.9" r="2.1" fill="#e8650a"/>
+<path d="M142.4 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="187.8" y1="132.0" x2="247.3" y2="40.8" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="192.8" cy="124.4" r="2.1" fill="#e8650a"/>
+<circle cx="197.6" cy="117.0" r="2.1" fill="#e8650a"/>
+<circle cx="201.5" cy="111.0" r="2.1" fill="#e8650a"/>
+<circle cx="203.9" cy="107.3" r="2.1" fill="#e8650a"/>
+<circle cx="206.6" cy="103.2" r="2.1" fill="#e8650a"/>
+<circle cx="213.3" cy="92.9" r="2.1" fill="#e8650a"/>
+<circle cx="226.3" cy="73.0" r="2.1" fill="#e8650a"/>
+<circle cx="229.9" cy="67.4" r="2.1" fill="#e8650a"/>
+<circle cx="235.8" cy="58.4" r="2.1" fill="#e8650a"/>
+<circle cx="243.8" cy="46.2" r="2.1" fill="#e8650a"/>
+<circle cx="247.3" cy="40.8" r="2.1" fill="#e8650a"/>
+<path d="M187.8 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="253.9" y1="132.0" x2="283.4" y2="86.7" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="258.9" cy="124.4" r="2.1" fill="#e8650a"/>
+<circle cx="263.3" cy="117.6" r="2.1" fill="#e8650a"/>
+<circle cx="266.7" cy="112.3" r="2.1" fill="#e8650a"/>
+<circle cx="272.6" cy="103.4" r="2.1" fill="#e8650a"/>
+<circle cx="279.8" cy="92.2" r="2.1" fill="#e8650a"/>
+<circle cx="283.4" cy="86.7" r="2.1" fill="#e8650a"/>
+<path d="M253.9 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="289.8" y1="132.0" x2="337.2" y2="59.4" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="294.8" cy="124.4" r="2.1" fill="#e8650a"/>
+<circle cx="302.7" cy="112.2" r="2.1" fill="#e8650a"/>
+<circle cx="310.2" cy="100.7" r="2.1" fill="#e8650a"/>
+<circle cx="317.7" cy="89.2" r="2.1" fill="#e8650a"/>
+<circle cx="321.3" cy="83.8" r="2.1" fill="#e8650a"/>
+<circle cx="324.0" cy="79.6" r="2.1" fill="#e8650a"/>
+<circle cx="329.8" cy="70.7" r="2.1" fill="#e8650a"/>
+<circle cx="337.2" cy="59.4" r="2.1" fill="#e8650a"/>
+<path d="M289.8 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="355.4" y1="132.0" x2="428.1" y2="20.4" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="360.7" cy="123.8" r="2.1" fill="#e8650a"/>
+<circle cx="364.8" cy="117.5" r="2.1" fill="#e8650a"/>
+<circle cx="376.0" cy="100.3" r="2.1" fill="#e8650a"/>
+<circle cx="379.5" cy="95.0" r="2.1" fill="#e8650a"/>
+<circle cx="386.7" cy="84.0" r="2.1" fill="#e8650a"/>
+<circle cx="397.2" cy="67.8" r="2.1" fill="#e8650a"/>
+<circle cx="404.4" cy="56.8" r="2.1" fill="#e8650a"/>
+<circle cx="411.8" cy="45.5" r="2.1" fill="#e8650a"/>
+<circle cx="415.3" cy="40.1" r="2.1" fill="#e8650a"/>
+<circle cx="420.9" cy="31.6" r="2.1" fill="#e8650a"/>
+<circle cx="428.1" cy="20.4" r="2.1" fill="#e8650a"/>
+<path d="M355.4 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<line x1="455.9" y1="132.0" x2="460.9" y2="124.4" stroke="#e8650a" stroke-width="1.6"/>
+<circle cx="460.9" cy="124.4" r="2.1" fill="#e8650a"/>
+<path d="M455.9 118.0 l0 9 m-3 -4 l3 4 l3 -4" stroke="#c81e1e" stroke-width="1.3" fill="none"/>
+<text x="56" y="18.0" font-size="8.5" fill="#c81e1e">cada flecha roja = el ESP32 se reinició (7 veces en 84 s de exploración)</text>
+</svg>
+<figcaption><b>Figura 30.</b> Datos reales de <code>telemetria_20261113_175616.csv</code>. Cada punto es un paquete; la altura es cuánto llevaba encendido el ESP32. Cada vez que la línea vuelve a cero, el ESP32 se reinició: 7 veces en 84 s, siempre con el robot en movimiento. Con el robot quieto (otra prueba, 46 s) no se reinició ni una vez.</figcaption>
+</figure>
+<p>Que pase solo con los motores en marcha apunta a <b>bajo voltaje</b> (en inglés <i>brownout</i>): al arrancar y, sobre todo, al frenar con contragolpe, los motores jalan mucha corriente, el voltaje de la batería baja un instante y el ESP32, que es muy sensible, se apaga y vuelve a encender. El UNO aguanta (su contador <code>seq</code> nunca regresó a 1). Cada reinicio tenía tres efectos que se veían en la ventana:</p>
+<ul class="lista">
+<li>El mapa se «congelaba» unos 7 s (lo que tarda el ESP32 en volver a conectarse al WiFi) y luego <b>brincaba</b>.</li>
+<li>Se perdían los paquetes de ese momento (por ejemplo los seq 5, 15 y 19–23).</li>
+<li>El ESP32 arrancaba con su <code>/mapa</code> vacío: el «Mapa del Arduino» de la ventana quedaba a medias y, a veces, Python borraba también el suyo porque el número de mapa cambiaba.</li>
+</ul>
+<table><thead><tr><th style="width:84pt">Quién</th><th>Qué hace ahora cuando el ESP32 se reinicia</th></tr></thead><tbody>
+<tr><td><span class="chip esp">ESP32</span></td><td>Al arrancar elige un número al azar, <code>boot</code>, y lo publica en <code>/historial</code> junto con el motivo del reinicio (<code>rst</code>). Con la primera línea <code>T</code> que recibe, le pide al UNO su mapa completo (<code>%I#</code>).</td></tr>
+<tr><td><span class="chip uno">UNO</span></td><td>Contesta la <code>I</code> con <code>N</code> y todas las filas (sección 7.4). Sigue explorando como si nada.</td></tr>
+<tr><td><span class="chip pc">Python</span></td><td>Si <code>boot</code> cambió, entiende «se reinició el ESP32, el UNO sigue igual»: <b>no</b> borra su mapa, vuelve a pedir <code>/mapa</code> y muestra una línea amarilla con cuántas veces se reinició y por qué (sección 7.8).</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="20" hasta="24" lado="esp"/>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="396" hasta="403" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">22</td><td>El número de este arranque. Empieza en 0 y se elige al registrar los servidores.</td></tr>
+<tr><td class="ln">24</td><td>Si ya se le pidió el mapa al UNO en este arranque (para pedirlo una sola vez).</td></tr>
+<tr><td class="ln">399</td><td><code>esp_random()</code> da un número al azar del propio chip. El <code>while</code> evita el 0 (que significa «todavía no»); el <code>&amp; 0x7FFFFFFF</code> lo deja positivo para que sea un número normal en JSON.</td></tr>
+</tbody></table>
+<div class="caja aviso"><span class="t">El arreglo de fondo es eléctrico</span><p>El programa ahora aguanta los reinicios, pero no los evita. Para que dejen de pasar:</p>
+<ol><li>Baterías bien cargadas (con baterías bajas pasa mucho más).</li>
+<li>Un capacitor electrolítico de 470 a 1000 µF entre 5V y GND, lo más cerca posible del ESP32-CAM (la pata − a GND).</li>
+<li>Un freno más suave: <code>FRENO_PWM 150</code> en <code>Config.h</code>; para confirmar, <code>FRENO_MS 0</code> (sin freno). Si así ya no se reinicia, era el freno (sección 6.13).</li></ol>
+<p>Para confirmar el motivo: al arrancar, el Monitor Serie del ESP32 dice <code>Motivo del ultimo reinicio: BROWNOUT</code>, y la línea amarilla de la ventana muestra lo mismo.</p></div>
+
+<!-- ------------------------------------------------ PC -->
+<div class="lado pc">Lado que recibe · PC (Python)</div>
+<h2>7.8 PC · pedir lo nuevo</h2>
+<p>Un hilo aparte (<code>Receptor</code>) pregunta al ESP32 (puerto 83) unas 7 veces por segundo. Así la ventana nunca se congela esperando la red. Arriba de la ventana se ve «último dato hace X s»: si el robot se mueve y ese número crece, el problema está en la red o en el ESP32.</p>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="133" hasta="164" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">136–139</td><td>Pide los paquetes posteriores al último que ya tiene. <code>timeout=(2.0, 3.0)</code>: máximo 2 s para conectarse y 3 s para la respuesta, así nunca se queda colgado. <code>raise_for_status</code> convierte un error del servidor en excepción.</td></tr>
+<tr><td class="ln">143–152</td><td>Compara el <code>boot</code> con el anterior. Si cambió, el ESP32 se reinició: cuenta el reinicio, guarda el motivo y olvida la versión del mapa (<code>mv = None</code>) para volver a pedirlo. <b>No</b> borra nada.</td></tr>
+<tr><td class="ln">155–159</td><td>Si el último seq del ESP32 es <b>menor</b> que el último que tiene Python, el que se reinició fue el UNO (su contador volvió a empezar): empieza de cero.</td></tr>
+<tr><td class="ln">160–163</td><td>Si el número de mapa cambió y no fue por un reinicio del ESP32, alguien borró el mapa (orden <code>Z</code>): empieza de cero.</td></tr>
+</tbody></table>
+<table><thead><tr><th>Qué ve Python</th><th>Qué entiende</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td><code>boot</code> distinto, seq sigue subiendo</td><td>se reinició solo el ESP32</td><td>conserva su mapa, pide <code>/mapa</code> otra vez, aviso amarillo</td></tr>
+<tr><td>el seq del ESP32 bajó</td><td>se reinició el UNO (o los dos)</td><td>mapa nuevo</td></tr>
+<tr><td>número de mapa distinto, mismo <code>boot</code></td><td>el robot borró su mapa (<code>Z</code>)</td><td>mapa nuevo</td></tr>
+</tbody></table>
+<div class="caja"><span class="t">Por qué antes «después de usarla una vez empezaba a fallar»</span>Antes Python solo miraba el número de mapa. Al reiniciarse, el ESP32 vuelve al mapa 1, así que a veces Python creía que el robot había borrado su mapa y borraba el suyo; y si se apagaban los dos y el número coincidía, Python seguía esperando paquetes con seq mayor al último y ya no aceptaba ninguno: la ventana se quedaba congelada. Con <code>boot</code> y la revisión del seq se distinguen los tres casos de la tabla.</div>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="166" hasta="199" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">166–178</td><td>Cada paquete nuevo va a la cola de la ventana. Un hueco en la secuencia (llegó el 43 después del 41) cuenta como perdido.</td></tr>
+<tr><td class="ln">169–172</td><td>Con el primer paquete de la sesión: si su seq no es 1, Python se conectó con el robot ya andando y le faltan las primeras observaciones. La ventana lo dice si los mapas no coinciden, para que no parezca un error.</td></tr>
+<tr><td class="ln">179–184</td><td>El mapa del UNO solo se pide cuando cambió (<code>mv</code> distinto). Si el robot está quieto, nada más viaja el <code>/historial</code>, que es corto.</td></tr>
+<tr><td class="ln">187–196</td><td>Si el puerto 83 no existe (un ESP32 con el programa anterior, o el simulador), después de 3 intentos usa el 82.</td></tr>
+<tr><td class="ln">196, 199</td><td>Espera con <code>parar.wait()</code> en lugar de <code>time.sleep()</code>: al cerrar la ventana el hilo termina al instante.</td></tr>
+</tbody></table>
+
+<h2>7.9 PC · las órdenes</h2>
+<p>Cada botón (o tecla) pone su orden en una <b>cola</b>. Un solo hilo las va sacando y mandando en orden con <code>/cmd?c=…</code>; el ESP32 la revisa y la pasa al UNO con el formato de siempre (<code>%G#</code>).</p>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="201" hasta="224" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">202–208</td><td><b>Alto primero:</b> si la orden es <code>S</code>, antes se tiran las órdenes que todavía no salen. Si alguien apretó «Avanzar» tres veces y luego «Alto», el robot no hace los avances pendientes.</td></tr>
+<tr><td class="ln">212–213</td><td>El hilo de órdenes espera a que haya una en la cola y la saca. Como es un solo hilo, salen en el mismo orden en que se apretaron (antes cada clic tenía su propio hilo y dos órdenes rápidas podían llegar al revés).</td></tr>
+<tr><td class="ln">214</td><td>La <code>S</code> se intenta hasta 3 veces si la red falla. Las demás solo una vez: repetir una <code>F</code> podría hacer que el robot avance dos celdas.</td></tr>
+<tr><td class="ln">217–222</td><td>Manda la orden y anota si llegó. Ese texto («orden F: enviada» o «NO llegó») aparece en la línea de abajo del título.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/telemetria.cpp" desde="351" hasta="367" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">353–356</td><td>Saca la letra de la dirección (<code>?c=g</code>).</td></tr>
+<tr><td class="ln">357</td><td>La pasa a mayúscula.</td></tr>
+<tr><td class="ln">359–362</td><td>Si no es una orden conocida, responde error y no manda nada al robot.</td></tr>
+<tr><td class="ln">363</td><td>La manda al UNO como <code>%G#</code>.</td></tr>
+</tbody></table>
+<table><thead><tr><th>Botón</th><th>Tecla</th><th>Orden</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td>Explorar / Alto</td><td><code>g</code> / <code>s</code></td><td>G / S</td><td>explorar solo / detenerse</td></tr>
+<tr><td>Medir</td><td><code>m</code></td><td>M</td><td>medir sin moverse</td></tr>
+<tr><td>↑ Avanzar</td><td>flecha ↑</td><td>F</td><td>avanzar una celda</td></tr>
+<tr><td>↶ Izq / ↷ Der</td><td>flechas ← →</td><td>L / R</td><td>girar 90°</td></tr>
+<tr><td>↓ 180°</td><td>flecha ↓</td><td>B</td><td>media vuelta</td></tr>
+<tr><td>Borrar</td><td><code>z</code></td><td>Z</td><td>borrar el mapa (en el robot y en la PC)</td></tr>
+<tr><td>—</td><td><code>i</code></td><td>I</td><td>el UNO vuelve a mandar su mapa completo</td></tr>
+<tr><td>Ver cámara / Ocultar cámara</td><td><code>c</code></td><td>—</td><td>muestra u oculta el video (sección 7.12)</td></tr>
+<tr><td>Guardar / Salir</td><td><code>p</code> / <code>q</code></td><td>—</td><td>guardar imagen y texto / salir</td></tr>
+</tbody></table>
+<div class="caja"><span class="t">Órdenes discretas</span>En el proyecto YOLO las órdenes se repetían cada 0.3 s («latido») y el UNO se detenía si dejaban de llegar. Aquí cada orden es un movimiento (una celda o un giro), así que el ESP32 ya no las repite y cada clic manda una sola orden.</div>
+
+<h2>7.10 PC · reconstruir el mapa</h2>
+<p>Con cada paquete, Python repite el ray casting del UNO (apunte VII.7). <code>mapa_logica.py</code> es la traducción directa de <code>Mapa.cpp</code>: compárenlo con la sección 6.5.</p>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_logica.py" desde="66" hasta="96" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">68–69</td><td>Igual que la línea 78 de <code>Mapa.cpp</code>: ignora −1 y lo que esté fuera de 2–300 cm.</td></tr>
+<tr><td class="ln">70–71</td><td>Igual que 81–82: lecturas de más de 2 m solo marcan libre; la celda del eco se calcula con la distancia al centro del robot (sección 6.4).</td></tr>
+<tr><td class="ln">72–77</td><td>Igual que 85–90: celdas antes del eco, −1.</td></tr>
+<tr><td class="ln">78–82</td><td>Igual que 93–97: celda del eco, +3.</td></tr>
+<tr><td class="ln">89–96</td><td>Una observación completa: tres rayos (frente desde medio largo, laterales desde medio ancho) y luego la celda del robot.</td></tr>
+</tbody></table>
+<div class="caja bien"><span class="t">Comprobación</span>Como la lógica es la misma y el UNO redondea las distancias a 0.1 cm igual que lo que transmite, los dos mapas deben ser idénticos. Cuando el robot lleva un rato quieto, la ventana dice «Python = Arduino ✓» o en cuántas celdas difieren, y al salir lo imprime. Si difieren, se perdió algo en la transmisión, o Python se conectó tarde y no recibió las primeras observaciones; en ese caso la ventana lo aclara: «(Python se conectó tarde: empezó en el paquete N)».</div>
+<figure>
+<svg class="svg" viewBox="0 0 504 248" width="504">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#e8650a"/></marker>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker>
+  </defs>
+  <rect x="44" y="6" width="90" height="22" rx="5" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.4"/><text x="89" y="21" font-size="9" font-weight="700" fill="#0e8a7c" text-anchor="middle">UNO</text>
+  <rect x="207" y="6" width="90" height="22" rx="5" fill="#fdf0e6" stroke="#e8650a" stroke-width="1.4"/><text x="252" y="21" font-size="9" font-weight="700" fill="#e8650a" text-anchor="middle">ESP32</text>
+  <rect x="370" y="6" width="90" height="22" rx="5" fill="#eaf1fe" stroke="#2563eb" stroke-width="1.4"/><text x="415" y="21" font-size="9" font-weight="700" fill="#2563eb" text-anchor="middle">Python</text>
+  <line x1="89" y1="28" x2="89" y2="244" stroke="#0e8a7c" stroke-dasharray="3 3" opacity=".6"/>
+  <line x1="252" y1="28" x2="252" y2="244" stroke="#e8650a" stroke-dasharray="3 3" opacity=".6"/>
+  <line x1="415" y1="28" x2="415" y2="244" stroke="#2563eb" stroke-dasharray="3 3" opacity=".6"/>
+  <rect x="30" y="36" width="118" height="28" rx="4" fill="#fff" stroke="#0e8a7c"/>
+  <text x="89" y="48" font-size="7.6" font-weight="700" text-anchor="middle">1. observar()</text><text x="89" y="59" font-size="7" fill="#3d4756" text-anchor="middle">mide y actualiza SU mapa</text>
+  <line x1="89" y1="78" x2="250" y2="78" stroke="#e8650a" stroke-width="1.8" marker-end="url(#a1)"/>
+  <text x="170" y="74" font-size="6.8" class="m" fill="#e8650a" text-anchor="middle">2. T,42,5,7,0,67.2,…</text>
+  <text x="170" y="90" font-size="6.8" class="m" fill="#e8650a" text-anchor="middle">M,7,???..#.. M,8,…</text>
+  <rect x="190" y="98" width="124" height="28" rx="4" fill="#fff" stroke="#e8650a"/>
+  <text x="252" y="110" font-size="7.6" font-weight="700" text-anchor="middle">3. ¿línea completa?</text><text x="252" y="121" font-size="7" fill="#3d4756" text-anchor="middle">sí → historial y filas</text>
+  <rect x="30" y="108" width="118" height="28" rx="4" fill="#fff" stroke="#0e8a7c"/>
+  <text x="89" y="120" font-size="7.6" font-weight="700" text-anchor="middle">mientras: decide y</text><text x="89" y="131" font-size="7" fill="#3d4756" text-anchor="middle">sigue moviéndose</text>
+  <line x1="415" y1="142" x2="254" y2="142" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a2)"/>
+  <text x="334" y="138" font-size="6.8" class="m" fill="#7c3aed" text-anchor="middle">4. GET /historial?desde=41</text>
+  <line x1="252" y1="162" x2="413" y2="162" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a2)"/>
+  <text x="334" y="158" font-size="6.8" class="m" fill="#7c3aed" text-anchor="middle">5. paquetes nuevos + mv + boot</text>
+  <rect x="353" y="172" width="124" height="28" rx="4" fill="#fff" stroke="#2563eb"/>
+  <text x="415" y="184" font-size="7.6" font-weight="700" text-anchor="middle">6. ¿mv cambió? sí</text><text x="415" y="195" font-size="7" fill="#3d4756" text-anchor="middle">GET /mapa</text>
+  <rect x="353" y="208" width="124" height="28" rx="4" fill="#fff" stroke="#2563eb"/>
+  <text x="415" y="220" font-size="7.6" font-weight="700" text-anchor="middle">7. repinta lo que cambió</text><text x="415" y="231" font-size="7" fill="#3d4756" text-anchor="middle">mapas, robot y recorrido</text>
+</svg>
+<figcaption><b>Figura 31.</b> El viaje de una observación, desde que el UNO mide hasta que aparece en la ventana.</figcaption>
+</figure>
+
+<h2>7.11 PC · la ventana</h2>
+<figure>
+<img src="img/ventana_mapa_wifi.png" style="width:100%">
+<figcaption><b>Figura 32.</b> La ventana de <code>mapa_wifi.py</code> con la cámara visible (aquí con el robot y la cámara simulados). Izquierda: el mapa del Arduino; centro: el que reconstruyó Python; derecha: la cámara. Arriba, el último paquete y «Python = Arduino ✓»; la línea amarilla avisa que el ESP32 se reinició (en el simulador, a propósito). Naranja = ocupado, gris claro = libre, oscuro = desconocido; la línea azul es el recorrido. Abajo, los botones.</figcaption>
+</figure>
+<p>La ventana tiene tema oscuro y las órdenes son botones. Para que no se trabe, el trabajo se reparte en <b>paralelo</b>:</p>
+<table><thead><tr><th style="width:100pt">Quién</th><th>Qué hace</th><th style="width:150pt">Por qué aparte</th></tr></thead><tbody>
+<tr><td>Hilo de red</td><td>Pregunta <code>/historial</code> ~7 veces por segundo y <code>/mapa</code> solo cuando cambió</td><td>esperar la red nunca congela la ventana</td></tr>
+<tr><td>Hilo de órdenes</td><td>Saca las órdenes de la cola y las manda una por una</td><td>si el ESP32 tarda, el botón no traba la ventana, y las órdenes llegan en orden</td></tr>
+<tr><td>Proceso del video</td><td>Recibe el WebSocket y convierte cada JPEG en imagen</td><td>es lo más pesado: corre en otro núcleo del procesador</td></tr>
+<tr><td>La ventana</td><td>Saca lo que llegó y repinta <b>solo la parte que cambió</b></td><td>repintar toda la ventana era lo que la hacía lenta (abajo)</td></tr>
+</tbody></table>
+
+<h3>Repintar solo lo que cambió (blitting)</h3>
+<p>Antes, con cada paquete y con cada cuadro del video, matplotlib volvía a dibujar <b>toda</b> la ventana: los dos mapas con su cuadrícula, los ejes y sus números, la leyenda y los 11 botones. Medido en su computadora, eso tarda unos <b>133 ms</b>. Con el video a 15 cuadros por segundo hacían falta 2 segundos de dibujo por cada segundo: la ventana nunca alcanzaba, se trababa y los botones respondían tarde.</p>
+<figure>
+<svg class="svg" viewBox="0 0 504 112" width="504">
+  <text x="4" y="22" font-size="8.2" fill="#1f2733">Antes: toda la ventana</text>
+  <rect x="150" y="12" width="319" height="15" rx="2" fill="#e8650a"/><text x="474" y="23" font-size="8" font-weight="700" fill="#e8650a">133 ms</text>
+  <text x="4" y="49" font-size="8.2" fill="#1f2733">Ahora: solo lo que cambió</text>
+  <rect x="150" y="39" width="48" height="15" rx="2" fill="#1f9d55"/><text x="204" y="50" font-size="8" font-weight="700" fill="#1f9d55">20 ms</text>
+  <line x1="150" y1="62" x2="474" y2="62" stroke="#9aa5b4"/>
+  <g font-size="7.4" fill="#5f6b7a" text-anchor="middle">
+    <text x="150" y="73">0</text><text x="198" y="73">20</text><text x="246" y="73">40</text><text x="294" y="73">60</text><text x="342" y="73">80</text><text x="390" y="73">100</text><text x="438" y="73">120 ms</text>
+  </g>
+  <text x="252" y="92" font-size="7.8" fill="#3d4756" text-anchor="middle">con video a 15 cuadros/s: antes 15 × 133 ms = 2 s de dibujo por segundo (imposible) · ahora 15 × 20 ms = 0.3 s</text>
+</svg>
+<figcaption><b>Figura 33.</b> Tiempo de cada repintado en su PC (Windows, matplotlib con TkAgg), con los mapas y el video cambiando a la vez. Mediana de cientos de repintados.</figcaption>
+</figure>
+<p>La técnica se llama <b>blitting</b>. Las partes que no cambian (cuadrícula, ejes, leyenda, botones) se dibujan una vez y se guardan como una «foto de fondo». Después, para actualizar un mapa, se pega su foto de fondo y se dibuja encima solo lo que se mueve: la imagen del mapa, el recorrido y el robot.</p>
+<div class="caja analogia"><span class="t">Analogía</span>Es como un pizarrón con la cuadrícula pintada con plumón permanente: para mover al robot de celda no borras todo el pizarrón y vuelves a trazar la cuadrícula; solo borras el cuadrito donde estaba y lo dibujas en el nuevo.</div>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="231" hasta="254" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">234</td><td>¿La ventana sabe hacer blitting? (TkAgg en Windows sí). Si no, se usa el método de antes, más lento pero seguro.</td></tr>
+<tr><td class="ln">238</td><td>Pide que matplotlib avise cada vez que dibuja la ventana completa (al abrirla, al cambiar su tamaño…).</td></tr>
+<tr><td class="ln">240–243</td><td>Una «región» es un eje (un mapa, el video o los textos de arriba) y la lista de lo que cambia dentro de él. <code>set_animated</code> los saca del dibujo normal: así no quedan pegados en la foto de fondo.</td></tr>
+<tr><td class="ln">248–249</td><td>Mientras se guarda la imagen PNG no se toca nada (ese dibujo es para el archivo, no para la pantalla).</td></tr>
+<tr><td class="ln">250</td><td>Toma la «foto de fondo» de cada región (<code>copy_from_bbox</code>).</td></tr>
+<tr><td class="ln">251–253</td><td>Y dibuja encima lo que cambia, para que la pantalla quede completa.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="256" hasta="280" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">256–257</td><td><code>marcar("mapa0")</code> anota que esa región cambió; todavía no dibuja nada.</td></tr>
+<tr><td class="ln">259–263</td><td>Si cambió algo fijo (el tamaño del mapa, la cámara se mostró u ocultó), las fotos de fondo ya no sirven: se tiran y se pide un dibujo completo, que tomará fotos nuevas.</td></tr>
+<tr><td class="ln">265–271</td><td>Sin nada pendiente no hace nada. Sin blitting, dibujo completo como antes.</td></tr>
+<tr><td class="ln">274–279</td><td>Por cada región marcada: pega su foto de fondo (<code>restore_region</code>), dibuja lo que cambia y manda a la pantalla solo ese rectángulo (<code>blit</code>).</td></tr>
+</tbody></table>
+
+<h3>El ciclo de la ventana</h3>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="516" hasta="550" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">518–522</td><td>Saca de la cola todo lo que haya llegado del hilo de red, sin esperar.</td></tr>
+<tr><td class="ln">523–530</td><td>Aviso de mapa nuevo (el UNO se reinició o se borró el mapa): borra todo.</td></tr>
+<tr><td class="ln">531–542</td><td>Llegó el mapa del Arduino: si cambió el tamaño (línea <code>N</code>), ajusta los ejes y pide un dibujo completo; luego guarda las filas. Si el ESP32 recién se reinició y todavía no tiene filas, se conservan las anteriores.</td></tr>
+<tr><td class="ln">543–549</td><td>Llegó telemetría: Python hace su propio ray casting (<code>local.procesar</code>), guarda la pose y escribe el CSV.</td></tr>
+<tr><td class="ln">550</td><td>Anota que los mapas cambiaron; se repintan abajo.</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="552" hasta="566" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">553–555</td><td>Como mucho 20 veces por segundo (<code>PERIODO_MAPAS_S</code>): si llegan diez paquetes juntos (por ejemplo después de que el ESP32 se reconecta), se repinta una sola vez con los diez.</td></tr>
+<tr><td class="ln">556–565</td><td>El panel izquierdo recibe las filas del Arduino y el central el mapa de Python; el recorrido y el robot se ponen en los dos.</td></tr>
+<tr><td class="ln">566</td><td>Marca las dos regiones de los mapas para que se repinten.</td></tr>
+</tbody></table>
+<p>Los textos de arriba se revisan 4 veces por segundo y solo se repintan si cambió alguna letra. Al final de cada vuelta:</p>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="607" hasta="633" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">608–614</td><td>Del proceso del video toma solo el cuadro más nuevo; los viejos se tiran. Como mucho 20 veces por segundo.</td></tr>
+<tr><td class="ln">615</td><td>Con la cámara oculta, los cuadros que lleguen se tiran sin dibujarlos.</td></tr>
+<tr><td class="ln">617–619</td><td>Con el primer cuadro se quita el letrero «esperando video…».</td></tr>
+<tr><td class="ln">621–627</td><td>Si el cuadro trae otra resolución, cambian los límites del eje: hace falta un dibujo completo.</td></tr>
+<tr><td class="ln">628–630</td><td>Lo normal: cambia la imagen y marca solo la región del video.</td></tr>
+<tr><td class="ln">632–633</td><td>Repinta lo marcado y atiende clics y teclas durante 20 ms.</td></tr>
+</tbody></table>
+
+<h2>7.12 PC · la cámara (botón «Ver cámara»)</h2>
+<p>El video usa el WebSocket del puerto 82 que ya existía (el de la página del proyecto YOLO): no hay puerto nuevo. El botón «Ver cámara» (o la tecla <code>c</code>) lo muestra a la derecha de los mapas; «Ocultar cámara» lo quita y los mapas vuelven a usar todo el ancho. Con <code>--video</code> la ventana abre con la cámara ya visible.</p>
+<div class="caja aviso"><span class="t">Ocultar no es desconectar</span>El ESP32 tiene una regla de seguridad (<code>ws_stream.cpp</code>): cuando se va el último cliente del video, le manda <code>S</code> al robot y lo detiene. Si «Ocultar cámara» cerrara la conexión, el robot se pararía a media exploración. Por eso, al ocultarla, Python se queda conectado y le pide al ESP32 <code>pausa=1</code>: deja de mandarle cuadros (no gasta WiFi) y el robot sigue. Al volver a mostrarla, <code>pausa=0</code>.</div>
+<figure>
+<svg class="svg" viewBox="0 0 504 140" width="504">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#3d4756"/></marker>
+  <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c81e1e"/></marker></defs>
+  <rect x="4" y="22" width="112" height="46" rx="6" fill="#f2f4f7" stroke="#9aa5b4" stroke-width="1.3"/>
+  <text x="60" y="41" font-size="8.2" font-weight="700" text-anchor="middle">Sin video</text>
+  <text x="60" y="54" font-size="7" fill="#3d4756" text-anchor="middle">no hay conexión al 82</text>
+  <rect x="176" y="22" width="132" height="46" rx="6" fill="#eaf1fe" stroke="#2563eb" stroke-width="1.4"/>
+  <text x="242" y="39" font-size="8.2" font-weight="700" fill="#2563eb" text-anchor="middle">Cámara visible</text>
+  <text x="242" y="51" font-size="7" fill="#3d4756" text-anchor="middle">conectado · pausa=0</text>
+  <text x="242" y="61" font-size="7" fill="#3d4756" text-anchor="middle">llegan cuadros</text>
+  <rect x="368" y="22" width="132" height="46" rx="6" fill="#f3effd" stroke="#7c3aed" stroke-width="1.4"/>
+  <text x="434" y="39" font-size="8.2" font-weight="700" fill="#7c3aed" text-anchor="middle">Cámara oculta</text>
+  <text x="434" y="51" font-size="7" fill="#3d4756" text-anchor="middle">conectado · pausa=1</text>
+  <text x="434" y="61" font-size="7" fill="#3d4756" text-anchor="middle">sin cuadros; el robot sigue</text>
+  <line x1="116" y1="45" x2="174" y2="45" stroke="#3d4756" stroke-width="1.3" marker-end="url(#a3)"/>
+  <text x="145" y="39" font-size="6.8" fill="#3d4756" text-anchor="middle">Ver cámara</text>
+  <line x1="308" y1="37" x2="366" y2="37" stroke="#3d4756" stroke-width="1.3" marker-end="url(#a3)"/>
+  <text x="337" y="31" font-size="6.8" fill="#3d4756" text-anchor="middle">Ocultar</text>
+  <line x1="368" y1="55" x2="310" y2="55" stroke="#3d4756" stroke-width="1.3" marker-end="url(#a3)"/>
+  <text x="337" y="65" font-size="6.8" fill="#3d4756" text-anchor="middle">Ver</text>
+  <path d="M242 68 L242 92 L434 92 L434 68" fill="none" stroke="#c81e1e" stroke-width="1.2"/>
+  <line x1="338" y1="92" x2="338" y2="104" stroke="#c81e1e" stroke-width="1.2" marker-end="url(#a4)"/>
+  <rect x="214" y="106" width="248" height="26" rx="5" fill="#fdecec" stroke="#c81e1e" stroke-width="1.2"/>
+  <text x="338" y="122" font-size="7.4" fill="#c81e1e" text-anchor="middle">Salir del programa → se desconecta → el ESP32 manda S</text>
+</svg>
+<figcaption><b>Figura 34.</b> Los estados de la cámara. Solo al salir del programa se cierra la conexión y el robot se detiene (igual que antes al cerrar la página de la cámara).</figcaption>
+</figure>
+<codigo archivo="Practica_C_WiFi/3_PC/mapa_wifi.py" desde="440" hasta="457" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">444–447</td><td>Mostrar: la primera vez arranca el proceso del video (<code>arrancar_video</code>); después solo enciende la señal <code>activo</code>, que el proceso del video lee.</td></tr>
+<tr><td class="ln">448–449</td><td>Ocultar: apaga <code>activo</code>. El proceso sigue conectado, pero pide la pausa.</td></tr>
+<tr><td class="ln">450–454</td><td>Acomoda los mapas: más angostos con la cámara (<code>CAJAS_CON_CAMARA</code>) y a todo el ancho sin ella. Muestra u oculta el panel del video.</td></tr>
+<tr><td class="ln">455–456</td><td>Cambia el texto del botón.</td></tr>
+<tr><td class="ln">457</td><td>Todo se movió de lugar: dibujo completo (fotos de fondo nuevas).</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/3_PC/video_proceso.py" desde="18" hasta="36" lado="pc"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">21–24</td><td>Se conecta al video del ESP32 y pide la resolución QVGA (320 × 240), para dejar ancho de banda a la telemetría. <code>settimeout(0.5)</code>: si no llegan cuadros (por la pausa), cada medio segundo revisa si tiene que hacer algo.</td></tr>
+<tr><td class="ln">28–31</td><td>Si cambió lo que quiere la ventana (ver u ocultar), le manda <code>pausa=0</code> o <code>pausa=1</code> al ESP32. Al reconectarse, <code>pausa_enviada</code> vuelve a <code>None</code> y lo manda otra vez.</td></tr>
+<tr><td class="ln">32–35</td><td>Espera un cuadro; si no llega en 0.5 s, sigue sin error.</td></tr>
+<tr><td class="ln">36</td><td>Solo convierte el JPEG si la cámara está visible (convertir es lo que gasta procesador).</td></tr>
+</tbody></table>
+<p>El resto del proceso es como antes: deja en una cola de 2 lugares solo el cuadro más nuevo, manda un <code>ping</code> cada segundo para que el ESP32 sepa que sigue ahí y, si la conexión falla, espera 1 s y se reconecta. Lo nuevo es que <b>siempre</b> cierra la conexión al fallar (el ESP32 solo acepta 4 clientes de video y antes podían quedar conexiones abiertas).</p>
+<p>Del lado del ESP32, el WebSocket ahora entiende <code>pausa</code>:</p>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/ws_stream.cpp" desde="142" hasta="154" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">144</td><td>El número de conexión (socket) del cliente que pidió pausa. −1 = nadie.</td></tr>
+<tr><td class="ln">147</td><td>Ahora la función recibe también de qué conexión vino el mensaje.</td></tr>
+<tr><td class="ln">149–153</td><td><code>pausa=1</code> anota esa conexión; <code>pausa=0</code> la borra (solo si es la misma).</td></tr>
+</tbody></table>
+<codigo archivo="Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria/ws_stream.cpp" desde="349" hasta="369" lado="esp"/>
+<table class="lineas"><thead><tr><th>Línea</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td class="ln">350–357</td><td>La regla de seguridad de siempre: si el número de clientes llega a 0, manda <code>S</code>. Un cliente en pausa sigue contando, así que ocultar la cámara no detiene el robot.</td></tr>
+<tr><td class="ln">360–367</td><td>Arma la lista de clientes que <b>sí</b> quieren video (todos menos el que está en pausa).</td></tr>
+<tr><td class="ln">368</td><td>Si el cliente en pausa ya se desconectó, se olvida la pausa (su número de conexión podría reusarlo otro cliente).</td></tr>
+<tr><td class="ln">369</td><td>El video va al cliente más nuevo de esa lista. Si Python está en pausa y la página del navegador está abierta, el video le llega a la página.</td></tr>
+</tbody></table>
+<div class="caja"><span class="t">Con el ESP32 sin actualizar</span>Si el ESP32 todavía tiene el programa anterior, el botón funciona igual, pero el ESP32 no entiende <code>pausa</code>: con la cámara oculta los cuadros siguen llegando por el WiFi y Python solo los tira. Suban <code>CameraWebServer_Telemetria</code> para no gastar ese ancho de banda.</div>
+
+<h2>7.13 Probar por partes</h2>
+<p>Si algo falla, prueben en este orden. Cada paso confirma un tramo de la cadena:</p>
+<table><thead><tr><th style="width:18pt">#</th><th>Prueba</th><th style="width:160pt">Si funciona, confirma…</th></tr></thead><tbody>
+<tr><td>1</td><td>Monitor Serie del ESP32: aparecen líneas <code>TEL: seq=…</code> y <code>UNO&gt; …</code></td><td>UNO → divisor → ESP32 (el cable)</td></tr>
+<tr><td>2</td><td>Navegador: <code>http://IP:83/telemetry</code> y <code>http://IP:83/mapa</code> muestran el JSON</td><td>ESP32 → WiFi</td></tr>
+<tr><td>3</td><td>Navegador: <code>http://IP:82</code> y el botón «Medir»</td><td>órdenes PC → ESP32 → UNO</td></tr>
+<tr><td>4</td><td><code>python mapa_wifi.py --ip IP</code></td><td>todo junto</td></tr>
+<tr><td>5</td><td>En la ventana, «Ver cámara» y luego «Ocultar cámara» con el robot explorando</td><td>video por el 82 y que la pausa no detiene el robot</td></tr>
+</tbody></table>
+<p>Sin robot: <code>python simulador_robot.py</code> en una terminal y <code>python mapa_wifi.py --ip 127.0.0.1 --puerto 8082</code> en otra. El simulador tiene un salón con mesas, responde igual que el ESP32 (también el video por WebSocket y la pausa) y con <code>--reinicio-esp32 8</code> simula un reinicio del ESP32 cada 8 s, como el que pasa en el robot.</p>
+<table><thead><tr><th style="width:92pt">Problema</th><th>Síntoma</th><th style="width:170pt">Qué revisar</th></tr></thead><tbody>
+<tr><td>Sin telemetría</td><td><code>/telemetry</code> da <code>seq -1</code></td><td>divisor, cable D1 → GPIO15, GND común</td></tr>
+<tr><td>Paquete incompleto</td><td><code>TEL: linea incompleta</code></td><td>ruido en el cable, cables largos o flojos</td></tr>
+<tr><td>El ESP32 se reinicia</td><td>línea amarilla «el ESP32 se reinició N veces»; el mapa se congela unos segundos y luego brinca</td><td>bajo voltaje al mover los motores: sección 7.7 (baterías, capacitor, freno)</td></tr>
+<tr><td>Mapas distintos</td><td>«difieren en N celdas (Python se conectó tarde…)»</td><td>normal: Python se abrió con el robot ya explorando. Borren con «Borrar» o abran Python antes</td></tr>
+<tr><td>Mapa rotado</td><td>una pared frontal aparece a un lado</td><td>que el robot arranque mirando al «norte»</td></tr>
+<tr><td>Mapa se deforma</td><td>paredes correctas pero torcidas con el tiempo</td><td>calibración P / Q / A (deriva)</td></tr>
+<tr><td>Video bien, telemetría no</td><td>la página se ve pero el mapa no cambia</td><td>probar <code>/telemetry</code>; el problema no es el WiFi</td></tr>
+<tr><td>El robot se para solo</td><td>al cerrar el programa o la página de la cámara</td><td>normal: el ESP32 manda <code>S</code> cuando se va el último cliente del video. Ocultar la cámara ya no lo hace</td></tr>
+<tr><td>No conecta al WiFi</td><td><code>WiFi: no encuentra una red con ese nombre</code></td><td>a los 15 s el ESP32 lista las redes que ve: nombre exacto (apóstrofo ' contra ’), hotspot en 2.4 GHz y WPA2. O <code>USE_AP_MODE 1</code>. Mientras conecta, las órdenes por USB ya llegan al UNO</td></tr>
+<tr><td>La cámara no arranca</td><td><code>frame buffer malloc failed</code> y <code>PSRAM: NO</code> en el Monitor Serie del ESP32</td><td>Herramientas → Placa «AI Thinker ESP32-CAM» (o PSRAM: Enabled) y volver a subir. Mientras tanto mapa y telemetría funcionan</td></tr>
+</tbody></table>
+
+<!-- ===================================================== CAPITULO 8 -->
+<div class="salto"></div>
+<div class="kicker">Capítulo 8</div>
+<h1>Estado y pruebas</h1>
+<p class="lead">Qué se verificó antes de entregar y qué falta comprobar en el robot real.</p>
+<table><thead><tr><th style="width:100pt">Qué</th><th>Cómo se probó</th><th style="width:165pt">Resultado</th></tr></thead><tbody>
+<tr><td>Sketches del UNO (A, B, C y calibración)</td><td>Compilados con arduino-cli (core AVR 1.8.8) para el UNO, con sus <code>Config.h</code> actuales (mapa 10 × 10, celdas de 25 cm)</td><td>Sin errores. A 39 %, B 78 %, C 69 % y calibración 54 % de flash; RAM entre 12 y 32 %</td></tr>
+<tr><td>Sketch del ESP32</td><td>Compilado con arduino-cli, core esp32 3.3.12, placa «AI Thinker ESP32-CAM»</td><td>Sin errores: 35 % de flash, 24 % de RAM</td></tr>
+<tr><td>Este documento</td><td>Un programa comparó cada listado de código contra el archivo real, línea por línea</td><td>Los listados de los capítulos 1–6 coinciden; los del 7 se generan directo del código</td></tr>
+<tr><td>Práctica A</td><td>Simulador: robot diferencial con inercia (τ = 0, 0.1 y 0.3 s) y freno, HC-SR04 con cono de 15°, ruido, rebotes y pérdida de eco en ángulos oblicuos; 9 combinaciones de ancho de vía y ángulo inicial</td><td>P + D (KP 1.5, KD 2) estable en las 27; P puro choca; todo/nada (±10) zigzaguea más y falla en 2 de 9 con mucha inercia</td></tr>
+<tr><td>Práctica B</td><td>Mismo simulador en un salón con pasillo de mesas, mesa y silla; con y sin una rueda 2–3 % más rápida</td><td>Mapa reconocible; sin la corrección con la pared el robot se sale del salón con 3 % de diferencia. El ejemplo del apunte (67/24/43 cm) da exactamente sus celdas</td></tr>
+<tr><td>Práctica B · continuo</td><td>Exploración de 300 s en los dos modos y un objeto que aparece frente al robot en marcha</td><td>Continuo: 184 celdas y 72 paradas (contra 131 y 131); frena con el objeto a ~14 cm del sensor</td></tr>
+<tr><td>Práctica B · celdas de 30 cm</td><td>Exploración de 300 s; se comparó la pose que cree el robot con la real y la distancia mínima del cuerpo (22.5 × 20) a las paredes</td><td>Con el límite de 8°, pose creída = real y el cuerpo nunca toca nada (mínimo 1.5 cm al girar junto a la esquina de una mesa)</td></tr>
+<tr><td>Práctica B · paros</td><td>Cortes de corriente simulados en distintos momentos (también durante el freno), trama <code>%S#</code> a media exploración, gesto de la mano después de explorar</td><td>Al encender dice en qué paso y haciendo qué se cortó y reanuda; la trama se ignora; la mano ya no reinicia un mapa terminado</td></tr>
+<tr><td>Práctica B · mapa crudo</td><td>Misma exploración celda por celda con <code>MAPA_CRUDO</code> 0 y 1</td><td>El crudo muestra celdas libres fuera del salón y paredes con huecos; el filtrado no</td></tr>
+<tr><td>Práctica C · reinicios del ESP32 (real)</td><td>Se revisaron los 16 CSV de sus pruebas del 13 de noviembre</td><td>Con el robot en movimiento el ESP32 se reiniciaba cada 5 a 15 s (7 veces en 84 s); quieto, nunca</td></tr>
+<tr><td>Práctica C · reinicios del ESP32 (simulados)</td><td><code>mapa_wifi.py</code> contra <code>simulador_robot.py --reinicio-esp32 6</code> durante 30 s</td><td>Detectó los 4 reinicios, 0 paquetes perdidos, el mapa de Python no se borró y terminó igual al del Arduino (0 celdas distintas)</td></tr>
+<tr><td>Práctica C · casos de reinicio</td><td>Prueba automática del receptor con respuestas preparadas: ESP32 reiniciado, UNO y ESP32 reiniciados juntos, orden <code>Z</code></td><td>Cada caso hizo lo de la tabla de la sección 7.8</td></tr>
+<tr><td>Práctica C · órdenes</td><td>Prueba automática: F, L, R, B seguidas y luego S</td><td>Salen en orden; la S descarta las pendientes y sale primero</td></tr>
+<tr><td>Práctica C · velocidad de la ventana</td><td>Ventana real (Windows, TkAgg) con video simulado a 30 cuadros/s</td><td>Repintado: 20 ms (mediana) contra 133 ms del redibujado completo</td></tr>
+<tr><td>Práctica C · botón de la cámara</td><td>Mostrar, ocultar y mostrar con el robot simulado explorando</td><td>El simulador recibió <code>pausa=1</code> y <code>pausa=0</code>; el robot siguió explorando con la cámara oculta y solo se detuvo al cerrar el programa</td></tr>
+<tr><td>Práctica C · UNO vs Python</td><td>Las líneas <code>T,…</code> del UNO simulado se pasaron por <code>mapa_logica.py</code></td><td>Mapas idénticos en las 150 observaciones</td></tr>
+</tbody></table>
+<div class="caja aviso"><span class="t">Pendiente (en el robot real)</span>Nada de lo nuevo se ha probado todavía en el robot: suban otra vez <b>los dos</b> programas (UNO y ESP32) y prueben el botón de la cámara y la línea amarilla. Además: ajustar los tiempos P/Q (con el freno activo), KP/KD con su piso y batería, confirmar que los laterales no se escuchen entre sí y, sobre todo, resolver la alimentación del ESP32 (sección 7.7).</div>
+
+<!-- ===================================================== CAPITULO 9 -->
+<div class="salto"></div>
+<div class="kicker">Capítulo 9</div>
+<h1>Glosario</h1>
+<p class="lead">Las palabras técnicas que aparecen en el documento, en una línea.</p>
+<table><thead><tr><th style="width:150pt">Término</th><th>Qué significa</th></tr></thead><tbody>
+<tr><td>Eco</td><td>El sonido que regresa después de rebotar en algo.</td></tr>
+<tr><td><code>pulseIn</code></td><td>Función de Arduino que mide cuántos microsegundos un pin se queda en alto.</td></tr>
+<tr><td>Timeout</td><td>Tiempo máximo de espera. Si pasa sin respuesta, se da por perdida.</td></tr>
+<tr><td>Lectura inválida (−1)</td><td>No hubo eco válido. No significa 0 cm.</td></tr>
+<tr><td>Mediana</td><td>El valor del centro al ordenar una lista. No le afectan los valores locos.</td></tr>
+<tr><td>Ventana / memoria circular</td><td>Arreglo de tamaño fijo donde lo nuevo reemplaza a lo más viejo.</td></tr>
+<tr><td>Error</td><td>Diferencia entre lo medido y lo deseado (distancia − REF).</td></tr>
+<tr><td>Lazo abierto</td><td>Dar una orden sin medir el resultado.</td></tr>
+<tr><td>Lazo cerrado / realimentación</td><td>Medir el resultado y usarlo para corregir la siguiente orden.</td></tr>
+<tr><td>Control proporcional (P)</td><td>La corrección es proporcional al error: error grande, corrección grande.</td></tr>
+<tr><td>Término derivativo (D)</td><td>Corrige según qué tan rápido cambia el error; frena antes de pasarse.</td></tr>
+<tr><td>Freno activo (contragolpe)</td><td>Invertir las ruedas un instante para que el robot pare en seco en vez de seguir rodando. Es <code>motores_frenar()</code> de MotoresFreno.</td></tr>
+<tr><td>Histéresis</td><td>Usar dos umbrales distintos (20 y 26 cm) para no cambiar de estado a cada rato.</td></tr>
+<tr><td>PWM</td><td>Forma de dar «media potencia» prendiendo y apagando muy rápido. 0 = parado, 255 = máximo.</td></tr>
+<tr><td>Retícula / cuadrícula</td><td>El salón dividido en celdas cuadradas de <code>CELDA_CM</code> (30 cm de fábrica; 25 cm en su <code>Config.h</code>).</td></tr>
+<tr><td>Pose</td><td>Dónde está el robot (x, y) y hacia dónde mira (dir).</td></tr>
+<tr><td>Local / global</td><td>Dirección vista desde el robot (izquierda) / vista desde el salón (norte).</td></tr>
+<tr><td>Ray casting</td><td>Seguir el camino del sonido sobre las celdas: libres antes del eco, ocupada al final.</td></tr>
+<tr><td>Evidencia</td><td>Puntaje acumulado de cada celda: positivo = ocupado, negativo = libre.</td></tr>
+<tr><td>Frontera</td><td>Celdas libres que tocan zonas desconocidas: lo que falta explorar.</td></tr>
+<tr><td>Deriva de pose</td><td>Error que se acumula porque el robot supone que hizo exactamente lo que se le ordenó.</td></tr>
+<tr><td>SLAM</td><td>Localización y mapeo simultáneos: corregir la pose usando el mapa. Este robot no lo hace.</td></tr>
+<tr><td>EEPROM</td><td>Memoria del UNO que no se borra al apagar. Aquí guarda el último mapa.</td></tr>
+<tr><td>UART / serial</td><td>Comunicación por cable letra por letra (TX habla, RX escucha).</td></tr>
+<tr><td>Divisor de voltaje</td><td>Dos resistencias que bajan un voltaje (5 V → 3.3 V).</td></tr>
+<tr><td>Brownout (bajo voltaje)</td><td>Cuando el voltaje baja de cierto nivel, el ESP32 se reinicia solo para protegerse. Le pasa cuando los motores jalan mucha corriente.</td></tr>
+<tr><td>Telemetría</td><td>Datos que el robot manda para que otro los vea (pose y distancias).</td></tr>
+<tr><td>Número de secuencia (seq)</td><td>Contador que permite detectar paquetes repetidos o perdidos.</td></tr>
+<tr><td>Latido</td><td>Repetir el último mensaje cada cierto tiempo para saber que el enlace sigue vivo.</td></tr>
+<tr><td>boot (número de arranque)</td><td>Número al azar que el ESP32 elige cada vez que enciende. Si cambia, se reinició.</td></tr>
+<tr><td>HTTP / endpoint</td><td>Pedir algo a una dirección web; cada dirección (<code>/telemetry</code>) es un endpoint.</td></tr>
+<tr><td>Puerto</td><td>Número que distingue a los servidores de un mismo aparato: el 82 es el del video y la página, el 83 el de la telemetría.</td></tr>
+<tr><td>WebSocket</td><td>Conexión que se queda abierta para mandar datos en los dos sentidos sin volver a pedirlos; aquí, los cuadros del video.</td></tr>
+<tr><td>JSON</td><td>Formato de texto para datos: <code>{"x":10,"y":7}</code>.</td></tr>
+<tr><td>Algoritmo de Nagle (<code>TCP_NODELAY</code>)</td><td>Regla de TCP que junta envíos pequeños y espera la confirmación del anterior. Ahorra red pero agrega retraso; <code>TCP_NODELAY</code> la apaga.</td></tr>
+<tr><td>Hilo</td><td>Una tarea que corre al mismo tiempo que el resto del programa, dentro del mismo proceso.</td></tr>
+<tr><td>Proceso (multiprocessing)</td><td>Un programa aparte, con su propia memoria, que puede usar otro núcleo del procesador.</td></tr>
+<tr><td>Cola (queue)</td><td>Fila de espera: lo primero que entra es lo primero que sale. Así pasan datos entre hilos sin estorbarse.</td></tr>
+<tr><td>Blitting</td><td>Repintar solo un rectángulo de la ventana sobre una «foto de fondo» guardada, en vez de dibujar todo otra vez.</td></tr>
+</tbody></table>
+
+</body></html>

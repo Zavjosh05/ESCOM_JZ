@@ -1,0 +1,568 @@
+PRACTICAS A, B y C - HC-SR04: seguir pared, mapa del salon y mapa por WiFi
+=========================================================================
+
+Robot: el mismo kit "WiFi Camera Smart Robot Car" (UNO + shield + ESP32-CAM)
+mas DOS HC-SR04 nuevos. Segun el apunte del profe (figura de la pagina 1) los
+tres sensores van a 90 grados: FRENTE, IZQUIERDA y DERECHA (no en diagonal).
+
+Carpetas
+--------
+Practica_A_SeguirPared/          -> UNO. Seguir una pared con lazo cerrado
+Practica_B_Mapeo/                -> UNO. Mapa del salon: reticula 20x20 de 30 cm
+Practica_C_WiFi/1_UNO/...        -> UNO. Mapeo de la B + telemetria y SU MAPA por UART
+Practica_C_WiFi/2_ESP32/...      -> ESP32-CAM. Video + /telemetry /historial /mapa /cmd
+Practica_C_WiFi/3_PC/            -> PC. mapa_wifi.py (dibuja el mapa del UNO) y simulador
+Herramientas_PC/exportar_mapa.py -> PC. Mapa impreso por el robot -> PNG / GIF
+Calibracion_Robot/               -> UNO. Programa aparte para calibrar (ver 3)
+docs/                            -> graficas de las simulaciones (para el reporte)
+
+Motores.h / Motores.cpp son los de ustedes, version MotoresFreno (la que trae
+motores_frenar con contragolpe). Cada sketch trae su propia copia de los
+modulos para que el IDE lo abra sin configurar nada.
+
+
+1. CONEXIONES
+-------------
+Pines como estan conectados en el robot (los de Prueba_ultrasonico.ino):
+
+  Sensor      TRIG   ECHO   VCC   GND
+  Frontal     D12    D13    5V    GND     (el que ya trae el kit)
+  Izquierdo   D11    D9     5V    GND     (nuevo, apuntando 90 grados a la izq)
+  Derecho     D8     D7     5V    GND     (nuevo, apuntando 90 grados a la der)
+
+D7, D8 y D9 eran del seguidor de linea, que ya no se usa. Siguen ocupados:
+D2/D4/D5/D6 motores, D10 servo, D0/D1 enlace con el ESP32.
+
+Si los ponen en otros pines, solo cambien los #define de Sensores.h (hay una
+copia en cada carpeta). Monten los laterales firmes y a la misma altura que
+el frontal; si vibran, las lecturas brincan.
+
+Los sensores se disparan UNO POR UNO con 25 ms de pausa (nunca juntos), para
+que uno no escuche el eco del otro (tabla "varios HC-SR04 simultaneos").
+Igual que en Prueba_ultrasonico.ino, antes de disparar un sensor se espera a
+que su ECHO este en bajo (hasta 250 ms): algunos modulos dejan ECHO en alto
+un buen rato cuando no oyen eco y en ese estado ignoran el disparo. Con el
+robot en movimiento se usa medirSiLibre(): si el ECHO sigue en alto no espera,
+lo toma como "nada cerca" y sigue.
+
+!! D1 (TX del UNO) y el ESP32 !!
+  En las practicas A y B el UNO imprime por Serial (D1, 5 V) y ese pin va hacia
+  el RX del ESP32-CAM (GPIO15), que es de 3.3 V. Para A y B lo mas seguro es
+  QUITAR el ESP32-CAM (o el cable de su RX) mientras trabajan con el USB.
+  Para la C el UNO SI le tiene que hablar al ESP32, asi que hay que poner un
+  divisor de voltaje (seccion 4).
+
+Al subir cualquier sketch al UNO: desconecten el ESP32-CAM (comparten D0/D1).
+
+
+2. PRACTICA A - SEGUIR UNA PARED
+--------------------------------
+Abrir Practica_A_SeguirPared/Practica_A_SeguirPared.ino, subirlo y abrir el
+Monitor Serie a 115200 con "Nueva linea".
+
+Configuracion (arriba del .ino):
+  PARED_IZQUIERDA 1   pared a la izquierda (sensor D11/D9). 0 = a la derecha.
+  REF = 25 cm, KP = 1.5, KD = 2, BASE = 120, CORR_MAX = 30
+  FRENO_MS = 255: contragolpe de motores_frenar (el valor que les funciono)
+  ARRANQUE_AUTOMATICO_MS 3000: arranca solo a los 3 s (si escriben algo, espera 'g').
+
+Como funciona
+  error = distanciaLateral - REF
+    error > 0 -> esta lejos  -> corrige hacia la pared
+    error < 0 -> esta cerca  -> corrige alejandose
+  pwmIzq = BASE - corr, pwmDer = BASE + corr  (pared izquierda; derecha al reves)
+  Seguridad: frontal < 20 cm -> FRENA (contragolpe); reanuda > 26 cm. Si el
+  obstaculo sigue 5 s, o pierde la pared lateral 1.5 s, termina y da el resumen.
+  Filtro: mediana movil de 5 en el lateral y de 3 en el frontal (una por sensor).
+
+Dos controladores:
+  m1 (por defecto) proporcional + derivativo: corr = KP*error + KD*(velocidad del error)
+  m0 todo/nada: lo que dijo el profe tal cual. Si esta mas lejos que REF+3 cm
+     corrige fijo (f10) hacia la pared; si esta mas cerca que REF-3, hacia afuera.
+     Solo deja de corregir cuando ya viene de regreso (si no, el zigzag crece).
+
+Por que KD = 2: en simulacion (docs/simulacion_A_trayectorias.png), con P puro
+(KD = 0) el robot gira hacia la pared, el sensor lateral queda inclinado y lee
+MAS distancia (no menos), sigue girando y termina de frente a la pared. El
+termino D frena el giro en cuanto la distancia empieza a cambiar. El zigzag que
+queda con m0 es normal (el profe dijo que no pasa nada).
+
+Comandos (escribir y Enter):
+  g iniciar | s detener + resumen | o prueba en lazo abierto | e ver sensores
+  k1.5 (KP) | d2 (KD) | r25 (REF) | b120 (BASE) | c30 (CORR_MAX) | f10 | m0 / m1 | ?
+
+Pasos del apunte -> como hacerlos
+  1. Sensor lateral contra cinta metrica: robot quieto, comando e.
+  2. Lazo abierto: comando o (4 s con ambos motores al mismo PWM). Al final dice
+     si el robot se acerco o se alejo de la pared.
+  3-6. Ya estan en el codigo (mediana, REF, error, P con limite).
+  7. Regla de seguridad frontal: pongan una mochila enfrente.
+  8. Tres valores de Kp: por ejemplo  k1 d0,  k2 d0,  k4 d0  y luego  k1.5 d2.
+     Al final de cada recorrido el robot imprime: error medio absoluto, error
+     maximo, cambios de signo (oscilacion), tiempo y paradas por seguridad.
+     Esa es exactamente la tabla "Que medir en la practica A".
+  9. Repetir con mesas de lado y luego con sillas.
+
+Graficas: Herramientas > Serial Plotter grafica lat, ref, err, corr, pwmI, pwmD.
+
+
+3. PRACTICA B - MAPA DEL SALON EN RETICULA
+------------------------------------------
+Reticula de 20 x 20 celdas de 30 cm (6 m x 6 m). El robot empieza en (10,10)
+mirando al "NORTE" (la direccion a la que lo pongan al inicio ES el norte del
+mapa). En cada celda: mide los 3 sensores, convierte cada direccion local a
+global, proyecta los rayos (celdas atravesadas -1, celda del eco +3, limite
++-10), imprime el mapa y elige a que vecina ir.
+
+TAMANO DEL ROBOT Y CELDAS DE 30 CM (Config.h, seccion 1; PDF 6.10.2)
+  El robot mide 22.5 cm (sensor frontal -> parte trasera) x 20 cm (de un
+  lateral al otro): ROBOT_LARGO_CM y ROBOT_ANCHO_CM. Al girar sobre su eje las
+  esquinas describen un circulo de radio sqrt(11.25^2 + 10^2) = 15 cm, o sea
+  30 cm de diametro. Con celdas de 20 cm el robot llenaba su celda y al girar
+  sus esquinas invadian la vecina, justo donde no mira ningun sensor (los
+  choques "girando en diagonal"). Por eso:
+    - CELDA_CM 30: el circulo de giro cabe en la celda.
+    - Mapa: a cada lectura se le suma la distancia del sensor al CENTRO del
+      robot (11.25 el frontal, 10 los laterales) y se redondea a la celda mas
+      cercana. Con celdas de 20 da exactamente el ejemplo del apunte.
+    - Antes de girar: si el frontal ve algo a < 7 cm (HOLGURA_GIRO_FRENTE_CM),
+      retrocede un poco primero.
+    - En marcha: si un lateral ve algo a < 5 cm (LATERAL_MINIMO_CM) se aleja
+      de ese lado ~0.15 s y luego regresa al mismo rumbo.
+  En simulacion (300 s) el cuerpo del robot nunca toco nada (lo mas cerca:
+  1.5 cm al girar junto a la esquina de una mesa). El mapa 20x20 ahora cubre
+  6 x 6 m. Si el salon es chico pueden volver a CELDA_CM 20 (todo se ajusta
+  solo), pero vuelve el riesgo de rozar al girar.
+
+TERMINABA EN DIAGONAL AL SALIR DE UN PASILLO (corregido)
+  Al pasar el final de una mesa, el cono del sensor lateral sigue viendo la
+  esquina cada vez mas lejos y la correccion de rumbo "la perseguia": en el
+  simulador salia del pasillo girado 25 grados y todo el mapa se corria.
+  Ahora el robot estima cuanto lo han girado las correcciones (con la
+  calibracion del giro) y no deja que pasen de 8 grados por avance. Ademas la
+  derivada se mide contra una lectura de hace >= 150 ms (antes el ruido la
+  hacia brincar de un lado al otro). Con eso, en la simulacion, la pose que
+  cree el robot y la real coinciden los 300 s (docs/simulacion_B_mapas.png).
+
+MOVIMIENTO CONTINUO (MOVIMIENTO_CONTINUO 1 en Config.h, viene activado)
+  El robot ya no se detiene en cada celda. Parado, mide quieto (mediana de 5)
+  y decide; si la decision es "derecho", arranca y SIGUE andando:
+    - en marcha mide un sensor a la vez (frente, izq, frente, der...), corrige
+      el rumbo con la pared y vigila el frente;
+    - cada vez que pasa por el centro de una celda (por tiempo:
+      T_MUERTO_MS + k x CELDA_CM / CM_POR_SEGUNDO) actualiza la pose y el mapa
+      con las ultimas 3 lecturas de cada sensor y vuelve a decidir;
+    - si puede seguir derecho, sigue sin frenar. Si no (pared a < 50 cm, o le
+      conviene girar), frena, mide quieto y gira.
+  En simulacion recorrio 184 celdas contra 131 celda-por-celda en el mismo
+  tiempo y se detuvo 72 veces en vez de 131. Las lecturas en marcha son un poco
+  menos precisas que quieto; para el modo anterior: MOVIMIENTO_CONTINUO 0.
+  En marcha solo se guarda la pose en la EEPROM; el mapa completo cada vez que
+  se detiene.
+
+SI ALGO APARECE AL FRENTE (antes no frenaba)
+  Antes solo frenaba con algo a menos de 12 cm: un objeto a 15-25 cm no lo
+  detenia y por la reaccion del sensor y el freno llegaba casi a tocarlo.
+  Ahora (Config.h, seccion 5):
+    MARGEN_FRENTE_CM 20     solo avanza / sigue derecho si ve libre una celda
+                            mas 20 cm (50 cm con celdas de 30): llega al centro
+                            de cada celda con ~20 cm libres
+    DIST_ALTO_AVANCE_CM 12  si algo APARECE a menos de 12 cm en marcha (2
+                            lecturas seguidas), frena en ese momento
+  Al frenar imprime "# ALTO: algo al frente a X cm". La prueba 6 del programa
+  de calibracion mide cuantos cm sigue despues de verlo, para ajustar el 12.
+  Si un objeto NO se ve con la prueba 1 (telas, cosas inclinadas, patas muy
+  delgadas), el sensor no recibe eco y el robot no puede frenar por el.
+
+  ?  desconocido (evidencia 0..2)     .  libre (<= -1)    #  ocupado (>= 3)
+  Con una sola medicion ya se ven las celdas libres y el # al final, como el
+  ejemplo del apunte (con CELDA_CM 20: 67 cm al frente -> 3 celdas . y la 4a #). El apunte
+  sugiere libre <= -2, pero asi hacia falta medir DOS veces para ver los puntos.
+  ^ > v <  el robot y hacia donde mira (norte arriba)
+
+Exploracion: va a la celda vecina LIBRE con MENOS VISITAS; empata por menor
+giro (adelante < izq/der < media vuelta) y por mas vecinos desconocidos.
+Adelante, izquierda y derecha piden lo mismo: ver libre CELDA_CM + 20 = 50 cm.
+Atras solo a una celda donde ya estuvo. Para al llegar a 150 pasos, cuando ya
+no quedan celdas libres junto a zonas '?', o con S.
+
+TODO LO AJUSTABLE ESTA EN Config.h (carpetas B y C)
+  Sin buscar en otros archivos:
+    VELOCIDAD_AVANCE, VELOCIDAD_GIRO   PWM de los motores (60..255), al principio
+    CELDA_CM        cuanto avanza en cada paso = tamano de los cuadros del mapa
+    ROBOT_LARGO_CM, ROBOT_ANCHO_CM   medidas del robot (22.5 x 20)
+    MAPA_N          celdas por lado (20 x 30 cm -> puede alejarse ~2.7 m del inicio).
+                    Maximo 25 (la RAM del UNO no da para mas; con 25 usa 77 %)
+    MAX_PASOS       cuantos movimientos hace al explorar
+    CM_POR_SEGUNDO  velocidad calibrada (orden K)...
+    VEL_CALIBRACION ...medida con esta VELOCIDAD_AVANCE
+    T_MUERTO_MS     tiempo perdido al arrancar y frenar (orden K)
+    T_GIRO90_MS_INICIAL + VEL_GIRO_CALIBRACION   giro de 90 (orden Q)
+    AJUSTE_DER_INICIAL, FRENO_MS, FRENO_PWM
+    MARGEN_FRENTE_CM, DIST_ALTO_AVANCE_CM   distancias de seguridad
+    ARRANQUE_AUTOMATICO_MS                  explorar solo, sin cable
+  El tiempo de avance por celda ya NO se escribe a mano: se calcula solo con
+  T_MUERTO_MS + CELDA_CM / CM_POR_SEGUNDO. Por eso pasar CELDA_CM de 20 a 30
+  no obliga a recalibrar K (en simulacion: 85 de 90 cm); comprueben con la
+  prueba 5 del programa de calibracion (3 celdas = 90 cm).
+  La distancia minima para avanzar tambien se ajusta sola (CELDA_CM + 20).
+  Al encender (o con H) el robot imprime un resumen: celda, tamano del mapa
+  en metros, hasta donde puede alejarse, ms por celda y distancias.
+  En la practica C, Python recibe CELDA_CM y MAPA_N solo (linea N del UNO).
+
+CAMBIAR LA VELOCIDAD (PDF 6.10.1)
+  Pongan otro PWM en VELOCIDAD_AVANCE (60..255). Como el robot avanza POR
+  TIEMPO, el programa reajusta solo el tiempo por celda: supone que la rapidez
+  crece en linea recta con el PWM a partir de 50:
+     rapidez nueva = CM_POR_SEGUNDO * (VELOCIDAD_AVANCE - 50) / (VEL_CALIBRACION - 50)
+  En simulacion, de 90 a 180 la celda salio de 17 a 20 cm sin recalibrar
+  (sin el reajuste, a 180 saldrian ~36 cm). Para exacto, repitan K.
+  VELOCIDAD_GIRO tambien se reajusta, pero el giro es mas sensible (el freno
+  dura mas mientras mas rapido iba): si la cambian, calibren Q. Lo sencillo es
+  cambiar solo VELOCIDAD_AVANCE. En vivo: V150 (cambia los dos y reajusta).
+
+POR QUE AVANZA "A BRINCOS" (con MOVIMIENTO_CONTINUO 0)
+  Es a proposito. El robot no sabe cuando llego a la siguiente celda: prende
+  los motores el tiempo calculado (116 + 30/45.3 -> 778 ms), frena en seco
+  con el contragolpe y se queda QUIETO para medir (si midiera en movimiento,
+  la lectura caeria en la celda equivocada). Cada paso: ~780 ms avanzando,
+  ~120 ms frenando, 200 ms esperando a que deje de vibrar, ~0.4 s midiendo e
+  imprimiendo y 300 ms de pausa. Mas suave: FRENO_PWM mas bajo (recalibren K).
+  Menos tiempo parado: PAUSA_ENTRE_PASOS_MS 0.
+
+CALIBRAR ANTES (sin esto el mapa sale torcido)
+  LO MAS FACIL: el programa aparte Calibracion_Robot/. Arriba del .ino pongan
+  los valores que tienen ahora (velocidades, FRENO_MS, FRENO_PWM...) y subanlo.
+  SIN CABLE (por WiFi): con el ESP32 de la practica C conectado al UNO en las
+  dos direcciones, abran en el navegador de la PC o del celular
+      http://robotcam.local:82/calibrar      (o http://<IP>:82/calibrar)
+  Ahi se ve lo que imprime el UNO y hay botones para cada prueba, Enter, X y
+  ALTO (detiene cualquier movimiento al instante). Se escriben solo letras,
+  numeros, punto y signo menos (87, -20, A-5, V150).
+  CON CABLE: Monitor Serie a 115200 con "Nueva linea".
+  Las pruebas, en orden:
+    1  sensores en vivo: la mano frente a cada uno cambia SOLO su columna
+    2  recto: avanza 2.5 s; si se desvia, A-5 / A5 y repetir
+    3  velocidad: dos recorridos (0.8 s y 2.5 s); ustedes miden los cm y el
+       programa calcula CM_POR_SEGUNDO y T_MUERTO_MS (dos puntos: exacto)
+    4  giro: 4 giros de 90; escriben cuantos grados le faltaron (-) o sobraron
+       (+) y corrige el tiempo; repetir hasta +-5 grados
+    5  comprobar: 3 celdas seguidas deben dar 3 x CELDA_CM = 90 cm
+    6  freno: avanza hacia una pared y frena como la B; dice cuantos cm sigue
+       despues de ver el obstaculo y sugiere DIST_ALTO_AVANCE_CM
+    7  imprime las lineas para REEMPLAZAR en Config.h (de la B y de la C)
+  Se mueve igual que la practica B (rampa, freno y espera), asi que los
+  valores sirven tal cual. En simulacion, con lo que calculo la prueba 3, las
+  3 celdas (de 20 cm en esa prueba) salieron de 60.0 cm, y el giro pasa de 255 a 372 grados (4 giros)
+  en la primera correccion.
+  Con cable USB y el ESP32 conectado a D0, lo que escriban en el Monitor
+  Serie puede no llegar al UNO: usen la pagina /calibrar.
+
+  TAMBIEN SE PUEDE DESDE LA PRACTICA B (ordenes K y Q):
+  1. Bateria cargada, robot en el piso del salon, con espacio para 1 m.
+  2. Avance: manden K. El robot avanza unas celdas seguidas (~1 m). Midan con
+     cinta y escriban K<cm>, por ejemplo K87. Repitan K / K<cm> 2 o 3 veces
+     hasta que salga ~1 m (con 2 pruebas ajusta tambien el tiempo muerto).
+     Al final imprime CM_POR_SEGUNDO, T_MUERTO_MS y VEL_CALIBRACION:
+     copienlos en Config.h.
+  3. Giros: L / R giran 90. Ajusten con Q### hasta que 4 veces R regresen al
+     mismo rumbo; Q imprime T_GIRO90_MS_INICIAL y VEL_GIRO_CALIBRACION para
+     Config.h.
+  Cada AVANCE termina con el contragolpe (FRENO_MS / FRENO_PWM), asi que
+  calibren CON el freno: si cambian FRENO_MS o FRENO_PWM, recalibren.
+  Los GIROS ya no usan contragolpe (FRENO_GIRO_MS 0): girando sobre su eje el
+  robot tiene poca inercia y el contragolpe lo regresaba muchos grados (en el
+  simulador deshacia ~40 % del giro), asi que el angulo cambiaba con la
+  bateria y el agarre. Ahora solo se cortan los motores; lo poco que sigue
+  girando la calibracion lo absorbe. Recalibren el giro (sale menor que antes).
+  Si quieren probar un freno suave: FRENO_GIRO_MS 60, FRENO_GIRO_PWM 120.
+  4. Si al avanzar se va de lado, A### le suma PWM a la rueda derecha
+     (A5, A-5...). W1 (activo por defecto) ademas mantiene el rumbo con la
+     pared lateral si hay una a menos de 60 cm (es la practica A dentro de la B).
+  Lo que cambien por ordenes se pierde al apagar: pasenlo a Config.h.
+
+Comandos: G explorar | S detener | M medir sin moverse | F avanzar | L / R girar
+  | B media vuelta | Z borrar mapa | I imprimir | C cargar de EEPROM
+  | E crudas vs filtradas | O orientaciones | K / Q / V / A / W calibrar | H ayuda
+  (P### sigue existiendo: fija a mano los ms por celda, pero mejor usen K)
+  Las tramas %X# (formato del ESP32-CAM) se IGNORAN en la practica B: el ESP32
+  manda %S# solo cuando se cierra la pagina de la camara y eso detenia la
+  exploracion. Si las necesitan: ACEPTAR_TRAMAS_ESP32 1 en Config.h.
+
+Sin cable largo: pongan ARRANQUE_AUTOMATICO_MS 5000 en Config.h y el robot
+explora solo. El mapa se guarda en la EEPROM en cada paso.
+
+Por que se reinicia al conectarlo a la PC (y como evitarlo)
+  El Arduino UNO esta hecho asi: al abrir el puerto USB (Monitor Serie, o
+  cualquier programa) la PC manda la senal DTR y el UNO se reinicia. Es lo
+  que permite subir programas sin apretar el boton de reset. Al reiniciarse
+  se pierde el mapa de la RAM, pero NO el de la EEPROM. Tres opciones:
+  1. No hacer nada: al encender, el programa ya muestra solo el ultimo mapa
+     guardado ("# Mapa guardado de la exploracion anterior"). C lo carga para
+     seguir explorando sobre el; G o Z empiezan uno nuevo.
+     Con ARRANQUE_AUTOMATICO_MS (ej. 5000) NO se borra el mapa al conectarlo:
+     despues de explorar, el mapa queda "sin recoger" y mientras este asi el
+     robot no arranca solo. Queda recogido en cuanto la PC le manda cualquier
+     orden (escribir algo en el Monitor Serie, o exportar_mapa.py). El
+     siguiente encendido con bateria vuelve a arrancar solo a los 5 s.
+     Si quieren empezar otro mapa sin PC: pongan la mano a menos de 8 cm del
+     sensor frontal ~1 s y retirenla (ARRANQUE_CON_MANO en Config.h).
+     La mano solo funciona ANTES de la primera exploracion de cada encendido
+     (asi no arranca otra vez al levantar el robot cuando ya termino).
+     Ojo: con el mapa ya recogido, si lo conectan a la PC con las baterias
+     encendidas, a los 5 s arranca. Escriban algo antes para cancelarlo.
+  2. exportar_mapa.py --puerto COM5 abre el puerto SIN la senal DTR. En
+     Windows normalmente asi el UNO ya no se reinicia; en Linux/Mac a veces si,
+     pero igual recupera el mapa de la EEPROM.
+  3. Evitarlo por hardware: un capacitor de 10 uF entre RESET (+) y GND (-)
+     del UNO. Con el capacitor puesto el UNO ya no se reinicia al conectar,
+     PERO tampoco se le pueden subir programas: quitenlo antes de subir.
+
+Si el robot se detiene solo a los pocos pasos (PDF, seccion 6.13)
+  El robot guarda en la EEPROM en que iba la exploracion. Al encender dice
+  por que termino la anterior:
+    "NO termino: el UNO se REINICIO en el paso N mientras los motores se
+    movian" -> caida de voltaje al arrancar o FRENAR (el contragolpe es el
+       momento de mas corriente). Antes, con el mapa "sin recoger", el robot
+       quedaba quieto y parecia que se habia detenido solo.
+       Ahora REANUDA solo a los 4 s con el mismo mapa (cualquier orden lo
+       cancela; maximo 5 reinicios: REANUDAR_TRAS_REINICIO / MAX_REINICIOS).
+       Arreglo de fondo: baterias cargadas y FRENO_PWM 150 en Config.h. Para
+       confirmar, FRENO_MS 0 (sin freno): si ya no pasa, era el freno
+       (recalibren K despues).
+    "... mientras estaba quieto midiendo" -> casi siempre fue conectar el USB.
+    "se detuvo por la orden 'S'" -> alguien mando S (o, antes, el ESP32).
+    "no habia celda vecina libre" -> los 3 sensores veian algo cerca y atras
+       no habia celda visitada. Si fue en un lugar abierto: calibren Q.
+  Ademas: una celda donde el robot ya estuvo ya no cuenta como pared al
+  decidir (un eco oblicuo podia marcar '#' la celda de la que venia y el robot
+  se "encerraba"); la vigilancia frontal pide 2 lecturas seguidas < 12 cm
+  (una sola solia ser ruido de los motores); y las celdas visitadas tambien se
+  guardan en la EEPROM. Mapas guardados con la version anterior ya no se
+  cargan (cambio el formato).
+  GIRAR IZQ, GIRAR DER, GIRAR IZQ... en la misma celda: pasaba cuando un
+  lateral veia justo un poco mas del minimo y, ya girado, el frontal un poco
+  menos. Antes se arreglo pidiendo 10 cm mas a los laterales, pero eso hacia
+  que se QUEDARA QUIETO teniendo un lado libre (su mapa en (13,16): el
+  izquierdo veia 45 cm y pedia 50). Ahora los laterales piden lo mismo que el
+  frente, y lo que el FRONTAL ya vio bloqueado desde esa celda no se vuelve a
+  elegir (se olvida al cambiar de celda). Despues de 4 giros seguidos en la
+  misma celda ya no gira 90 hasta moverse. Con F=38, I=45, D=15 mirando al
+  sur ahora gira a la izquierda. Si aun asi gira de mas: calibren (prueba 4).
+
+Exportar el mapa como imagen (como las figuras del PDF)
+  Herramientas_PC/exportar_mapa.py convierte el mapa en texto (? . #) en un
+  PNG: negro = ocupado, blanco = libre, gris = desconocido, triangulo rojo =
+  robot y linea azul = recorrido. Tambien guarda el .txt y, con --gif, una
+  animacion de como fue creciendo el mapa.
+    pip install -r Herramientas_PC/requirements.txt
+    python exportar_mapa.py --archivo salida.txt       (texto copiado del Monitor Serie)
+    python exportar_mapa.py --puerto COM5              (lee el mapa de la EEPROM)
+    python exportar_mapa.py --puerto COM5 --escuchar 300 --orden G --gif
+  Cierren el Monitor Serie del IDE antes de usar --puerto (solo uno puede
+  usar el puerto). Sirve igual con el log del ESP32 de la practica C.
+
+Etapas B1-B10 del apunte -> como probarlas
+  B1 Cuadricula ........ al encender: I imprime 20x20 de '?'
+  B2 Pose .............. F, L, R y miren la pose en "# paso ... pose=(x,y,DIR)"
+  B3 Tres sensores ..... E (5 lecturas crudas y la filtrada)
+  B4 Referencia global . O con el robot mirando N, luego giren con R y O otra vez
+  B5 Ray casting ....... robot quieto frente a una mesa: M
+  B6 Evidencia ......... M diez veces: las celdas pasan de ? a . / #
+  B7 Movimiento ........ F y R: la pose cambia DESPUES del movimiento
+  B8 Pasillo ........... dos filas de mesas de lado y G
+  B9 Esquina / T ....... armen una L con mesas
+  B10 Irregulares ...... silla, persona, mochila (veran huecos y celdas sueltas)
+
+Mapa crudo contra filtrado (lo pide el apunte para la B; PDF 6.17)
+  MAPA_CRUDO 1 en Config.h: el mapa usa una sola lectura por sensor y la ultima
+  decide cada celda (sin mediana ni evidencia). El robot sigue decidiendo con
+  la mediana. Usen MOVIMIENTO_CONTINUO 0, exploren con 0 y con 1 en el mismo
+  montaje y comparen (docs/simulacion_B_filtrado_vs_crudo.png). Regresen a 0
+  despues: con el mapa crudo puede pasar mas cerca de los obstaculos.
+
+Deriva: sin encoders ni IMU el robot no sabe cuanto avanzo ni giro de verdad;
+solo suma lo que ordeno. Cada giro de 90 tiene un error de un par de grados y
+se acumula: por eso el mapa se tuerce con el tiempo y NO es SLAM (no corrige su
+pose con lo que ve). En docs/simulacion_B_mapas.png: rojo = salon real,
+azul = recorrido real, gris/negro/blanco = mapa que construyo el robot.
+
+
+4. PRACTICA C - MAPA POR WIFI
+-----------------------------
+  UNO --UART "T,..." y "M,y,????..#.."--> ESP32-CAM --HTTP JSON--> PC (Python)
+  PC  --/cmd?c=G-->  ESP32  --"%G#"-->  UNO
+  En cada observacion el UNO manda:
+    T,seq,x,y,dir,frente,izq,der   telemetria del apunte
+    M,y,????..#..##??????????      las filas de SU mapa que cambiaron
+    N,20,30.0,22.5,20.0            (al encender y al borrar) tamano del mapa y del robot
+  El ESP32 publica la telemetria en /historial y las filas en /mapa.
+  mapa_wifi.py muestra DOS mapas lado a lado:
+    - el del Arduino (tal cual lo tiene el robot);
+    - el que reconstruye Python con la telemetria: valida el seq, convierte
+      frente/izquierda/derecha a coordenadas globales y hace el ray casting
+      (es lo que pide el apunte, puntos 14 y 15 de la practica C).
+  Si los dos son iguales, la transmision y la geometria estan bien. La PC no
+  le corrige la posicion al robot: solo recibe (las ordenes son para moverlo).
+  La pagina :82 del navegador es solo la camara y los botones.
+
+  Movimiento: igual que la B (MOVIMIENTO_CONTINUO 1 en el Config.h de la C). El
+  UNO manda T y sus filas al pasar por CADA celda, sin detenerse, asi el mapa de
+  la PC avanza al ritmo del robot. (Antes la C iba celda por celda.)
+
+  Puertos del ESP32:
+    82  video (WebSocket), pagina, /calibrar, y tambien /telemetry /historial /mapa /cmd
+    83  SOLO /telemetry /historial /mapa /cmd. Mientras el 82 manda un cuadro de video
+        no atiende nada mas; con WiFi lento eran segundos y el mapa de Python se
+        veia "congelado" y luego cambiaba de golpe. El 83 no tiene video.
+    mapa_wifi.py usa el 83 para la telemetria y el mapa (si no existe, despues de 3
+    intentos usa el 82) y el 82 para el video. En el titulo de la ventana dice
+    "ultimo dato hace X s": si el robot se mueve y ese numero crece, el
+    problema esta en la red o en el ESP32.
+
+4.1 Divisor de voltaje (OBLIGATORIO)
+  UNO D1 (TX, 5 V) ---[ 1 kOhm ]---+---> ESP32 GPIO15 (RX)
+                                   |
+                                [ 2 kOhm ]       5 V x 2/3 = 3.3 V
+                                   |
+                                  GND (comun)
+  El cable ESP32 GPIO13 (TX) -> UNO D0 (RX) se queda como estaba.
+  Si no tienen 2 kOhm: 1 kOhm + 1 kOhm en serie, o 10k/20k. Revisen con el
+  multimetro si el shield ya une D1 directo con el pin del ESP32: si hay 0 Ohm
+  entre ellos, hagan esa conexion con cables y el divisor, no con el shield.
+
+4.2 Subir
+  1. Practica_C_WiFi/1_UNO/Practica_C_UNO -> UNO (ESP32 desconectado).
+  2. Practica_C_WiFi/2_ESP32/CameraWebServer_Telemetria -> ESP32-CAM
+     (placa "AI Thinker ESP32-CAM", core esp32 3.x, igual que el proyecto YOLO).
+     Las credenciales del hotspot estan en el .ino (ssid / password) igual que antes.
+  3. Calibracion: copien de Config.h de la B los valores ya calibrados
+     (CM_POR_SEGUNDO, T_MUERTO_MS, VEL_CALIBRACION, T_GIRO90_MS_INICIAL,
+     VEL_GIRO_CALIBRACION, AJUSTE_DER_INICIAL). Si hay que recalibrar, las
+     ordenes K, K87, Q650, F, L, R... se escriben en el Monitor Serie del ESP32.
+
+4.3 Probar por partes (si algo falla, asi saben donde)
+  a) Monitor Serie del ESP32: deben salir lineas "TEL: seq=..." y "UNO> ...".
+     Si no salen, el problema es el cable TX/divisor, no el WiFi.
+  b) Navegador: http://<IP>:83/telemetry  -> JSON con seq, x, y, dir, front, left, right.
+     http://<IP>:83/mapa -> las filas del mapa del UNO (? . #).
+  c) http://<IP>:82  -> video + botones (Medir, Explorar, Alto, flechas) +
+     telemetria en texto. Cierren esa pagina antes de usar --video en Python.
+
+4.4 Python
+  pip install -r Practica_C_WiFi/3_PC/requirements.txt
+  python mapa_wifi.py --ip <IP>        (o sin --ip: usa robotcam.local)
+  python mapa_wifi.py --ip <IP> --video   (agrega la camara; es opcional)
+  mapa_wifi.py y video_proceso.py deben estar en la misma carpeta.
+
+  Ventana oscura con BOTONES abajo: Explorar | Alto | Medir | Avanzar | Izq |
+  Der | 180 | Borrar | Ver camara | Guardar | Salir. Las teclas siguen
+  funcionando: g s m, flechas, z borrar, c camara, p guardar, q salir.
+
+  CAMARA (boton "Ver camara" / "Ocultar camara", o tecla c)
+    Usa el mismo WebSocket de siempre (ws://<IP>:82/ws); no hay puerto nuevo.
+    --video solo hace que la ventana abra con la camara ya visible.
+    Al ocultarla NO se desconecta: si se fuera el ultimo cliente del video,
+    el ESP32 mandaria S y el robot se detendria a media exploracion. En vez de
+    eso Python le manda "pausa=1" por el WebSocket y el ESP32 deja de enviarle
+    cuadros (no gasta WiFi); "pausa=0" al volver a mostrarla. Los mapas usan
+    todo el ancho mientras esta oculta. Con el ESP32 SIN actualizar la pausa
+    no existe: los cuadros siguen llegando y Python solo los tira.
+
+  Para que no se trabe, el trabajo va en paralelo:
+    - un hilo de red pregunta /historial ~7 veces por segundo y pide /mapa
+      SOLO cuando el ESP32 dice que el mapa cambio (campo "mv");
+    - cada boton manda su orden en su propio hilo;
+    - el video (--video) se recibe y decodifica en OTRO PROCESO
+      (multiprocessing, otro nucleo); la ventana solo toma el cuadro mas nuevo;
+    - la ventana se redibuja solo cuando algo cambio, y SOLO la parte que
+      cambio (blitting): ~20 ms por repintado contra ~130 ms de la ventana
+      completa. Antes, con video, la ventana se trababa y los botones tardaban;
+    - las ordenes salen una por una y en orden; "Alto" descarta las pendientes
+      y va primero. Abajo del titulo dice si la ultima orden llego.
+
+  SI EL ESP32 SE REINICIA (linea amarilla "el ESP32 se reinicio N veces")
+    En los CSV de las pruebas del 13/11 el reloj del ESP32 (columna ms_esp32)
+    volvia a ~1000 cada 5-15 s con el robot en movimiento y nunca con el robot
+    quieto: el ESP32 se reiniciaba al mover los motores (casi seguro BROWNOUT,
+    bajo voltaje). Mientras se reconecta al WiFi (~7 s) el mapa se "congela" y
+    luego brinca, y se pierden los paquetes de ese momento.
+    Ahora: /historial trae "boot" y "rst" (motivo del reinicio); Python lo
+    detecta, NO borra su mapa y lo muestra en amarillo; el ESP32, al arrancar,
+    le pide al UNO su mapa completo (orden I) para que /mapa no quede a medias.
+    El arreglo de fondo es electrico: baterias cargadas, un capacitor de
+    470-1000 uF entre 5V y GND junto al ESP32-CAM, o FRENO_PWM mas bajo.
+    El motivo exacto sale en el Monitor Serie del ESP32 al arrancar.
+
+  Con el robot quieto la ventana dice "Python = Arduino" o en cuantas celdas
+  difieren (si Python se conecta tarde le faltan las primeras observaciones).
+  Al salir guarda telemetria_<fecha>.csv, mapa_<fecha>.png y mapa_<fecha>.txt
+  (los dos mapas con el mismo dibujo que el Monitor Serie).
+
+4.5 Sin robot
+  python simulador_robot.py                         (terminal 1)
+  python mapa_wifi.py --ip 127.0.0.1 --puerto 8082  (terminal 2) y presionen g
+  Simula el salon, el robot y el ESP32 con los mismos endpoints.
+  python simulador_robot.py --reinicio-esp32 8   el ESP32 simulado se reinicia
+                                                 cada 8 s explorando (como el real)
+
+4.6 Problemas probables (tabla del apunte)
+  Sintoma                               Revisar
+  /telemetry da seq -1                  divisor / cable D1 -> GPIO15, GND comun
+  "ENLACE UNO->ESP32: 0 bytes"           no llega nada por IO15: cable D1, divisor, 3.3 V
+  "llegan N bytes ... 00 / FF"           voltaje bajo en IO15 (resistencias al reves)
+  "TEL: linea incompleta"               ruido en el cable o baudios distintos
+  el mapa sale rotado                   que el robot arranque mirando al "norte"
+  el mapa se deforma con el tiempo      calibracion P/Q/A (deriva)
+  video bien pero telemetria falla      probar /telemetry en el navegador
+  el robot se para al cerrar el video   normal: el ESP32 manda S cuando se va
+                                        el ultimo cliente del WebSocket
+  "WiFi: no encuentra una red..."      a los 15 s el ESP32 lista las redes que ve y dice
+                                        que revisar: nombre exacto (apostrofo ' contra ’),
+                                        hotspot en 2.4 GHz (no 5 GHz), WPA2. O USE_AP_MODE 1.
+                                        Mientras conecta, las ordenes por USB (L, F, M) ya
+                                        llegan al UNO: sirven para probar el cable.
+  "frame buffer malloc failed" /       el ESP32 no detecto su PSRAM: Herramientas >
+  "Camera init failed" y "PSRAM: NO"    Placa "AI Thinker ESP32-CAM" (o PSRAM: Enabled)
+                                        y volver a subir. Mientras, el ESP32 sigue sin
+                                        video: el mapa y la telemetria funcionan igual.
+
+
+5. ESTADO
+---------
+  - Los sketches del UNO compilan para ATmega328P (avr-gcc) sin
+    advertencias (B: 85 % de flash / 63 % de RAM; C: 76 % / 63 %).
+  - Las practicas A y B se corrieron en un simulador (robot diferencial,
+    HC-SR04 con cono de 15 grados, ruido, rebotes y perdida de eco en angulos
+    oblicuos, inercia de las ruedas y el freno con contragolpe). Los valores
+    por defecto (KP 1.5, KD 2, CORR_MAX 30; W1) salieron de ahi y deben
+    ajustarse en el robot real.
+  - Pines corregidos a los reales (izq D11/D9, der D8/D7) y libreria de
+    motores cambiada a MotoresFreno: el robot frena con contragolpe al
+    detectar algo enfrente (A) y al terminar cada celda o giro (B y C).
+  - Practica C: el UNO simulado (continuo, celdas de 30) -> procesarLinea y
+    /mapa del ESP32 (compilados aparte) -> mapa_wifi.py: /mapa igual al mapa
+    que imprime el UNO (0 diferencias), 187 paquetes, 0 perdidos, y el mapa de
+    comprobacion de Python identico. El video en otro proceso se probo con una
+    camara falsa, arrancando como en Windows.
+  - Practica B con celdas de 30 cm y el limite de 8 grados: la pose creida y
+    la real coinciden en 300 s simulados; el cuerpo (22.5 x 20) no toca nada.
+    mapa_wifi.py se probo de punta a punta contra simulador_robot.py.
+  - Practica B, movimiento continuo: exploracion completa en simulacion (sin
+    choques de frente) y un obstaculo que aparece de pronto frente al robot:
+    frena con el sensor a ~14 cm.
+  - Calibracion_Robot: probado en simulacion (velocidad, giro y freno), tambien
+    con las ordenes como las manda el ESP32 (%texto#) y el ALTO a medio
+    recorrido. La pagina /calibrar se probo en un navegador contra un servidor
+    que responde como el ESP32; consola.cpp y telemetria.cpp pasaron una
+    revision de sintaxis y una prueba de la memoria de lineas, pero el sketch
+    del ESP32 no se pudo compilar aqui (no hay compilador del ESP32).
+  - Practica B, paros: se simularon cortes de corriente en distintos momentos
+    (tambien durante el freno), una trama %S# a media exploracion y la mano
+    despues de explorar. El robot dijo en que paso y haciendo que se corto,
+    reanudo y siguio; la trama se ignoro; la mano no reinicio el mapa.
+  - El sketch del ESP32 NO se compilo aqui (no habia core esp32). El parser de
+    la UART y los endpoints HTTP (telemetria.cpp) se probaron aparte; si el IDE
+    marca algo, casi seguro es en ws_stream.cpp o el .ino.
+  - Por validar en el robot: tiempos P/Q, KP/KD con su piso y bateria, y que
+    los laterales no se escuchen entre si.

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><!--FUENTES--><link rel="stylesheet" href="estilo.css">
+<style>
+  .indice { columns: 2; column-gap: 28pt; font-size: 8.9pt; line-height: 1.5; margin: 4pt 0 10pt; }
+  td { padding: 3.2pt 7pt; } th { padding: 4pt 7pt; } table { line-height: 1.42; }
+  .caja { margin: 6pt 0 8pt; }
+  .indice .cap { font-weight: 600; margin-top: 6pt; break-inside: avoid; break-after: avoid; }
+  .indice .cap:first-child { margin-top: 0; }
+  .indice .cap .num { display: inline-block; width: 16pt; color: #6b7c93; font-weight: 600; }
+  .indice .sub { padding-left: 16pt; }
+  .indice .nuevo::after { content: "nuevo"; margin-left: 5pt; font-size: 6pt; font-weight: 700; color: #1f9d55;
+    letter-spacing: .08em; text-transform: uppercase; vertical-align: 1pt; }
+  h1.contenido { font-size: 27pt; margin-bottom: 10pt; }
+</style></head>
+<body>
+<h1 class="contenido">Contenido</h1>
+<div class="indice">
+  <div class="cap"><span class="num">1</span>Las tres prácticas en una página</div>
+  <div class="cap"><span class="num">2</span>El robot: sensores nuevos y conexiones</div>
+  <div class="sub">2.1 Dónde van los sensores</div><div class="sub">2.2 Qué pines usan</div><div class="sub">2.3 Cuidado con el pin D1</div>
+  <div class="cap"><span class="num">3</span>El HC-SR04: de un eco a una distancia</div>
+  <div class="sub">3.1 Cómo mide</div><div class="sub">3.2 El código: medirDistancia()</div><div class="sub">3.3 Tres sensores sin estorbarse</div><div class="sub">3.4 Esperar a que el ECHO se libere</div>
+  <div class="cap"><span class="num">4</span>Filtros: quitar los saltos raros</div>
+  <div class="sub">4.1 Por qué la mediana</div><div class="sub">4.2 El código: medianaValidos()</div><div class="sub">4.3 Mediana móvil: una ventana por sensor</div>
+  <div class="cap"><span class="num">5</span>Práctica A: seguir una pared</div>
+  <div class="sub">5.1 La idea: el error</div><div class="sub">5.2 Lazo abierto y lazo cerrado</div><div class="sub">5.3 El ciclo de control</div><div class="sub">5.4 El código: seguirPared()</div><div class="sub">5.5 ¿Por qué el término D?</div><div class="sub">5.6 El modo todo/nada</div><div class="sub">5.7 Cómo hacer la práctica</div>
+  <div class="cap"><span class="num">6</span>Práctica B: mapa del salón en retícula</div>
+  <div class="sub">6.1 El salón como cuadrícula</div><div class="sub">6.2 Pose y direcciones</div><div class="sub">6.3 De local a global</div><div class="sub">6.4 De centímetros a celdas</div><div class="sub">6.5 Ray casting</div><div class="sub">6.6 Evidencia: no decidir con un solo eco</div><div class="sub">6.7 Observar: el ciclo completo</div><div class="sub">6.8 Elegir a dónde ir</div><div class="sub">6.9 Moverse una celda</div><div class="sub">6.10 Config.h y calibración</div><div class="sub">6.11 La deriva</div><div class="sub">6.12 Cómo hacer la práctica</div><div class="sub">6.13 Si el robot se detiene solo</div><div class="sub">6.14 Movimiento continuo</div><div class="sub">6.15 Frenar ante un obstáculo</div><div class="sub">6.16 El programa de calibración (y por WiFi)</div><div class="sub">6.17 Mapa crudo contra mapa filtrado</div>
+  <div class="cap"><span class="num">7</span>Práctica C: el mapa por WiFi</div>
+  <div class="sub">7.1 Tres programas, una cadena</div><div class="sub">7.2 El divisor de voltaje</div><div class="sub">7.3 Lo que manda el UNO</div><div class="sub">7.4 UNO · mandar la telemetría y el mapa</div><div class="sub">7.5 ESP32 · leer y validar</div><div class="sub">7.6 ESP32 · el historial y el mapa</div><div class="sub nuevo">7.7 ESP32 · si se reinicia solo</div><div class="sub">7.8 PC · pedir lo nuevo</div><div class="sub">7.9 PC · las órdenes</div><div class="sub">7.10 PC · reconstruir el mapa</div><div class="sub">7.11 PC · la ventana</div><div class="sub nuevo">7.12 PC · la cámara</div><div class="sub">7.13 Probar por partes</div>
+  <div class="cap"><span class="num">8</span>Estado y pruebas</div>
+  <div class="cap"><span class="num">9</span>Glosario</div>
+</div>
+
+<div class="caja"><span class="t">Cómo leer este documento</span>Cada capítulo empieza con la idea general y luego entra al código. Los colores son siempre los mismos: <span class="chip pc">PC</span> en azul, <span class="chip esp">ESP32-CAM</span> en naranja, <span class="chip uno">Arduino UNO</span> en verde azulado y <span class="chip wifi">WiFi</span> en morado. Los recuadros morados son analogías de la vida diaria, los amarillos son advertencias, los verdes buenas prácticas y los azules datos útiles. Los números a la izquierda del código son los <b>números de línea reales del archivo</b>: así lo encuentran rápido en el IDE.</div>
+
+<div class="caja bien"><span class="t">Qué cambió en esta versión (18 de noviembre de 2026)</span>
+<ul>
+<li><b>El ESP32 se reiniciaba con los motores en marcha</b> (bajo voltaje): ahora se detecta, no se pierde el mapa y la ventana lo avisa (7.7).</li>
+<li><b>La ventana era lenta</b>: repinta solo lo que cambia (20 ms en vez de 133 ms) y el ESP32 ya no espera ~200 ms por respuesta (7.6, 7.11).</li>
+<li>Las órdenes salen en orden y «Alto» va primero (7.9); la cámara se muestra u oculta con un botón sin detener el robot (7.12).</li>
+<li>Todos los listados se revisaron contra el código; 6.10 tiene los valores actuales de su <code>Config.h</code>.</li>
+</ul></div>
+
+<h2 style="font-size:16pt">Archivos del proyecto</h2>
+<table><thead><tr><th style="width:175pt">Carpeta / archivo</th><th style="width:52pt">Corre en</th><th>Para qué sirve</th></tr></thead><tbody>
+<tr><td><code>Practica_A_SeguirPared/…ino</code></td><td><span class="chip uno">UNO</span></td><td>Práctica A: control de la distancia a una pared, métricas y comandos.</td></tr>
+<tr><td><code>Practica_B_Mapeo/…ino</code></td><td><span class="chip uno">UNO</span></td><td>Práctica B: ciclo medir → mapear → decidir → mover y órdenes por el Monitor Serie.</td></tr>
+<tr><td><code>Config.h</code> (B y C)</td><td><span class="chip uno">UNO</span></td><td>Todo lo ajustable: tamaño de celda, tamaño del mapa, pasos, velocidad, distancias.</td></tr>
+<tr><td><code>Sensores.h / .cpp</code></td><td><span class="chip uno">UNO</span></td><td>Los 3 HC-SR04: medir, leer uno por uno y filtrar con mediana.</td></tr>
+<tr><td><code>Mapa.h / .cpp</code></td><td><span class="chip uno">UNO</span></td><td>La cuadrícula, la pose, el ray casting y la evidencia.</td></tr>
+<tr><td><code>Explorador.h / .cpp</code></td><td><span class="chip uno">UNO</span></td><td>Observar (medir y proyectar) y elegir a qué celda ir.</td></tr>
+<tr><td><code>Movimiento.h / .cpp</code></td><td><span class="chip uno">UNO</span></td><td>Avanzar una celda y girar 90° por tiempo, con vigilancia frontal.</td></tr>
+<tr><td><code>Motores.h / .cpp</code></td><td><span class="chip uno">UNO</span></td><td>La librería de motores del equipo, versión MotoresFreno (con <code>motores_frenar</code>).</td></tr>
+<tr><td><code>Practica_C_WiFi/1_UNO/…</code></td><td><span class="chip uno">UNO</span></td><td>Lo mismo de la B, más la telemetría <code>T,…</code> y las filas del mapa por el cable serial. Con la orden <code>I</code> manda su mapa completo.</td></tr>
+<tr><td><code>Practica_C_WiFi/2_ESP32/…/telemetria.cpp</code></td><td><span class="chip esp">ESP32</span></td><td>Lee las líneas del UNO y las publica en <code>/telemetry</code>, <code>/historial</code>, <code>/mapa</code> y <code>/cmd</code> (puertos 83 y 82). Avisa si el ESP32 se reinició.</td></tr>
+<tr><td><code>…/ws_stream.cpp</code>, <code>…ino</code></td><td><span class="chip esp">ESP32</span></td><td>El servidor de video del proyecto YOLO (puerto 82), con los cambios para la práctica C y la pausa del video.</td></tr>
+<tr><td><code>3_PC/mapa_wifi.py</code></td><td><span class="chip pc">PC</span></td><td>Recibe el mapa y lo dibuja en vivo: ventana oscura con botones, repinta solo lo que cambia y muestra u oculta la cámara con un botón.</td></tr>
+<tr><td><code>3_PC/mapa_logica.py</code></td><td><span class="chip pc">PC</span></td><td>La misma geometría del UNO, en Python (para comprobar).</td></tr>
+<tr><td><code>3_PC/video_proceso.py</code></td><td><span class="chip pc">PC</span></td><td>Recibe el video en otro proceso (otro núcleo), para que la ventana no se trabe; pide la pausa cuando la cámara está oculta.</td></tr>
+<tr><td><code>3_PC/simulador_robot.py</code></td><td><span class="chip pc">PC</span></td><td>Robot y ESP32 falsos para probar la PC sin el robot (también el video y los reinicios del ESP32).</td></tr>
+<tr><td><code>Herramientas_PC/exportar_mapa.py</code></td><td><span class="chip pc">PC</span></td><td>Convierte el mapa que imprime el robot en imagen PNG (y GIF animado).</td></tr>
+<tr><td><code>docs/fuente_pdf/</code></td><td><span class="chip pc">PC</span></td><td>Las fuentes de este documento. <code>python construir.py</code> lo vuelve a generar con los listados tomados del código.</td></tr>
+</tbody></table>
+
+
+</body></html>

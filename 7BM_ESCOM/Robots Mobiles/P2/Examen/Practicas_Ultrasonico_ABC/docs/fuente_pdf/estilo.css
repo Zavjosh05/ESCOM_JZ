@@ -1,0 +1,100 @@
+/* Estilo de la documentacion de las practicas A, B y C (igual al PDF original). */
+@font-face { font-family: "DejaVu Sans Mono"; src: url("DejaVuSansMono.ttf"); font-weight: 400; }
+@font-face { font-family: "DejaVu Sans Mono"; src: url("DejaVuSansMono-Bold.ttf"); font-weight: 700; }
+
+:root {
+  --texto: #1f2733;
+  --tenue: #5f6b7a;
+  --borde: #e3e7ec;
+  --uno: #0e8a7c;      --uno-f: #e8f6f3;
+  --esp: #e8650a;      --esp-f: #fdf0e6;
+  --pc: #2563eb;       --pc-f: #eaf1fe;
+  --wifi: #7c3aed;     --wifi-f: #f3effd;
+  --amarillo: #e8890c; --amarillo-f: #fff7e8;
+  --verde: #1f9d55;    --verde-f: #ecf8f1;
+  --azul: #3b6fd8;     --azul-f: #eef4fe;
+  --morado: #8b5cf6;   --morado-f: #f4f0fe;
+  --codigo-f: #f7f9fb;
+}
+
+@page { size: letter; margin: 0.68in 0.75in 0.82in 0.75in; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0; color: var(--texto);
+  font-family: "Inter", sans-serif; font-size: 9.9pt; line-height: 1.52;
+  font-feature-settings: "cv11";
+}
+p { margin: 0 0 7pt; }
+b, strong { font-weight: 600; }
+
+.salto { break-before: page; }
+.kicker { font-weight: 700; font-size: 7.6pt; letter-spacing: .24em; color: var(--tenue); text-transform: uppercase; margin: 0 0 1pt; }
+h1 { font-family: "Lora", serif; font-weight: 700; font-size: 25.5pt; line-height: 1.18; margin: 0 0 3pt; letter-spacing: -.005em; }
+.lead { font-size: 11.2pt; line-height: 1.56; color: #2f3a48; margin-bottom: 12pt; }
+h2 { font-family: "Lora", serif; font-weight: 700; font-size: 14.6pt; line-height: 1.3; margin: 15pt 0 6pt; break-after: avoid; }
+h3 { font-family: "Lora", serif; font-weight: 700; font-size: 12pt; margin: 12pt 0 5pt; break-after: avoid; }
+h4 { font-size: 8.6pt; font-weight: 700; margin: 10pt 0 4pt; break-after: avoid; }
+
+code, .mono { font-family: "DejaVu Sans Mono", monospace; }
+p code, td code, li code, .caja code, figcaption code, .pie code {
+  font-size: 7.7pt; background: #eef1f5; border-radius: 3px; padding: .5pt 3pt; white-space: nowrap;
+}
+
+/* Etiquetas "LADO QUE ENVIA · ARDUINO UNO" */
+.lado { display: table; color: #fff; font-weight: 700; font-size: 6.8pt; letter-spacing: .14em;
+  text-transform: uppercase; border-radius: 20pt; padding: 3pt 8pt; margin: 6pt 0 2pt; break-after: avoid; }
+.lado.uno { background: var(--uno); } .lado.esp { background: var(--esp); } .lado.pc { background: var(--pc); }
+.paso { font-weight: 700; font-size: 6.8pt; letter-spacing: .14em; color: var(--tenue); margin: 10pt 0 4pt; break-after: avoid; }
+
+/* Codigo */
+.codigo { background: var(--codigo-f); border: 1px solid var(--borde); border-left: 3px solid var(--uno);
+  border-radius: 4px; padding: 6pt 9pt 6pt 9pt; margin: 4pt 0 2pt; break-inside: avoid; }
+.codigo.esp { border-left-color: var(--esp); } .codigo.pc { border-left-color: var(--pc); }
+.codigo pre { margin: 0; font-family: "DejaVu Sans Mono", monospace; font-size: 7.7pt; line-height: 1.452; white-space: pre-wrap; }
+.codigo .n { color: #9aa5b4; display: inline-block; width: 3.2ch; text-align: right; margin-right: 1.6ch; user-select: none; }
+.codigo .c { color: #8a96a8; }
+.codigo .s { color: #c2410c; }
+.codigo .k { color: #1e40af; }
+.codigo .l { display: block; padding-left: 4.8ch; text-indent: -4.8ch; }
+.pie { font-size: 7.4pt; color: var(--tenue); margin: 2pt 0 8pt; break-before: avoid; }
+
+/* Tablas */
+table { width: 100%; border-collapse: collapse; font-size: 8.6pt; line-height: 1.5; margin: 4pt 0 10pt; }
+thead { display: table-header-group; }
+th { text-align: left; font-weight: 600; background: #f2f4f7; padding: 5pt 7pt; border-bottom: 1px solid #d9dee5; }
+td { padding: 4.5pt 7pt; border-bottom: 1px solid var(--borde); vertical-align: top; }
+tr { break-inside: avoid; }
+td.ln { font-weight: 700; color: #2c4a6b; text-align: center; white-space: nowrap; width: 54pt; }
+table.lineas th:first-child { width: 54pt; }
+
+/* Recuadros */
+.caja { border-radius: 4px; padding: 7pt 11pt 7pt 11pt; margin: 8pt 0 10pt; font-size: 8.6pt; line-height: 1.7;
+  border-left: 3px solid var(--azul); background: var(--azul-f); break-inside: avoid; }
+.caja .t { font-weight: 700; display: block; margin-bottom: 1pt; }
+.caja p { margin: 0 0 4pt; } .caja p:last-child { margin: 0; }
+.caja.analogia { border-left-color: var(--morado); background: var(--morado-f); }
+.caja.aviso { border-left-color: var(--amarillo); background: var(--amarillo-f); }
+.caja.bien { border-left-color: var(--verde); background: var(--verde-f); }
+.caja ol, .caja ul { margin: 2pt 0 0; padding-left: 14pt; }
+
+/* Figuras */
+figure { margin: 8pt 0 10pt; break-inside: avoid; }
+figure svg, figure img { display: block; margin: 0 auto; max-width: 100%; }
+figure svg { width: 100%; height: auto; }
+figcaption { font-size: 7.6pt; line-height: 1.5; color: #3d4756; margin-top: 5pt; }
+figcaption b { color: var(--texto); }
+.svg text { font-family: "Inter", sans-serif; }
+.svg .m { font-family: "DejaVu Sans Mono", monospace; }
+
+ul.lista { margin: 2pt 0 8pt; padding-left: 14pt; } ul.lista li { margin-bottom: 2pt; }
+.tabla-indice { columns: 2; column-gap: 26pt; font-size: 8.4pt; line-height: 1.75; margin-bottom: 10pt; }
+.tabla-indice .cap { font-weight: 700; break-inside: avoid; margin-top: 5pt; }
+.tabla-indice .cap:first-child { margin-top: 0; }
+.tabla-indice .sub { padding-left: 14pt; color: #2f3a48; }
+.tabla-indice .nuevo::after { content: " nuevo"; font-size: 6pt; font-weight: 700; color: var(--verde); letter-spacing: .08em; text-transform: uppercase; vertical-align: 1pt; }
+.chip { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 3px; padding: 0 5pt; line-height: 1.7; }
+.chip.uno { color: var(--uno); background: var(--uno-f); } .chip.esp { color: var(--esp); background: var(--esp-f); }
+.chip.pc { color: var(--pc); background: var(--pc-f); } .chip.wifi { color: var(--wifi); background: var(--wifi-f); }
+.salida { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; line-height: 1.45; background: var(--codigo-f);
+  border: 1px solid var(--borde); border-radius: 4px; padding: 6pt 9pt; white-space: pre; margin: 4pt 0 2pt; break-inside: avoid; }
