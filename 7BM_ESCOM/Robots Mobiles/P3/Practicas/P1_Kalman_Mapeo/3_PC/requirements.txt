@@ -1,0 +1,10 @@
+numpy
+matplotlib>=3.9
+# Vision: ArUco de las estaciones y calibracion de la camara (OpenCV >= 4.7 trae cv2.aruco)
+opencv-python>=4.7
+# Video del ESP32-CAM por WebSocket (vision.py)
+websocket-client
+# Opcional: captura directa desde el puerto serie en analizar_R.py
+pyserial
+# Objetos con YOLO (vision.py --yolo); todavia sin probar:
+# ultralytics

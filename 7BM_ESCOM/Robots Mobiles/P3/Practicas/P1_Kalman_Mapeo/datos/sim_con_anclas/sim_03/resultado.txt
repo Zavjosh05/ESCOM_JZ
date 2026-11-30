@@ -1,0 +1,21 @@
+objetos reales: [{'clase': 'mochila', 'c': 3, 'f': 6}, {'clase': 'senal_alto', 'c': 2, 'f': 6}, {'clase': 'bolsa', 'c': 17, 'f': 11}]
+celdas_observadas: 330
+cobertura_pct: 87.8
+falsos_libres: 29
+falsos_ocupados: 46
+contactos: 2
+tiempo_s: 363.5
+deriva_cm: 30.0
+deriva_grados: 27.1
+bloques: 79
+cancelados: 11
+giros: 225
+alineaciones: 6
+objetos_vistos: 6
+anclajes: 0
+anclajes_rechazados: 0
+objetos_encontrados: 3/3
+error_objetos_cm: [20.0, 20.0, 20.0]
+objetos_falsos: 0
+duplicados: 1
+error_tras_anclar_cm: []

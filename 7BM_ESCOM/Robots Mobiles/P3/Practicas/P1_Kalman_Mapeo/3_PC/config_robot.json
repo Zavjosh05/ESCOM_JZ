@@ -1,0 +1,24 @@
+{
+  "_nota": "Configuracion del robot real. inicio = [columna, fila, rumbo]; mapa = [columnas, filas]. Los parametros_uno se mandan al UNO al conectar (ver PROTOCOLO.md). R sale de calibracion_R (analizar_R.py).",
+  "inicio": [3, 2, "N"],
+  "mapa": [24, 16],
+  "calibracion_R": "../datos/calibracion_R.json",
+  "parametros_uno": {
+    "KP": 2.0,
+    "LIM": 30,
+    "DREF": 20,
+    "PARED": 45,
+    "BASE": 120,
+    "GIRO": 120,
+    "ADER": 5,
+    "CMS": 45.3,
+    "TMU": 116,
+    "T90": 468,
+    "FRENO": 12,
+    "FMS": 255
+  },
+  "mision": {
+    "Q": 1.0,
+    "bloques_entre_anclas": 10
+  }
+}

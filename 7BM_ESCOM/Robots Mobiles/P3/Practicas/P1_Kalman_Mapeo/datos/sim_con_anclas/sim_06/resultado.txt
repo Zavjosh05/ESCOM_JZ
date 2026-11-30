@@ -1,0 +1,21 @@
+objetos reales: [{'clase': 'bolsa', 'c': 4, 'f': 8}, {'clase': 'planta', 'c': 12, 'f': 3}, {'clase': 'senal_alto', 'c': 10, 'f': 9}]
+celdas_observadas: 352
+cobertura_pct: 93.8
+falsos_libres: 15
+falsos_ocupados: 40
+contactos: 2
+tiempo_s: 398.3
+deriva_cm: 37.5
+deriva_grados: 0.0
+bloques: 77
+cancelados: 10
+giros: 248
+alineaciones: 7
+objetos_vistos: 7
+anclajes: 3
+anclajes_rechazados: 0
+objetos_encontrados: 3/3
+error_objetos_cm: [28.3, 0.0, 20.0]
+objetos_falsos: 0
+duplicados: 0
+error_tras_anclar_cm: [3.5, 2.1, 1.3]

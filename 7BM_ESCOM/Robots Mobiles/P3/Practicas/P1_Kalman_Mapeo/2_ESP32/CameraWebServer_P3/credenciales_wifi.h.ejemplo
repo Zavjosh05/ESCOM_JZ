@@ -1,0 +1,14 @@
+// Copiar este archivo como credenciales_wifi.h (en la misma carpeta) y llenarlo.
+// credenciales_wifi.h esta en .gitignore: nunca se sube al repositorio.
+#ifndef CREDENCIALES_WIFI_H
+#define CREDENCIALES_WIFI_H
+
+// Hotspot del celular (USE_AP_MODE 0)
+#define WIFI_SSID "nombre_del_hotspot"
+#define WIFI_PASSWORD "contrasena_del_hotspot"
+
+// Red propia del ESP32 (USE_AP_MODE 1), contrasena de 8 caracteres o mas
+#define AP_SSID "ESP32CAM-Robot"
+#define AP_PASSWORD "robot1234"
+
+#endif

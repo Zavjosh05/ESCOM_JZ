@@ -1,0 +1,8 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,mochila,14,10,1,confirmado,999
+O01,mochila,14,10,2,confirmado,999
+O02,planta,18,6,1,confirmado,1773
+O03,maleta,20,4,1,confirmado,2277
+O03,maleta,20,4,2,confirmado,2277
+O04,planta,17,4,1,confirmado,2574
+O05,maleta,18,1,1,confirmado,2817

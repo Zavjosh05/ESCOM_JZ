@@ -1,0 +1,12 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,planta,14,10,1,confirmado,1062
+O02,balon,16,10,1,confirmado,1584
+O03,bolsa,13,10,1,confirmado,1818
+O04,bolsa,13,8,1,confirmado,1953
+O01,planta,14,10,2,confirmado,1062
+O01,planta,14,10,3,confirmado,1062
+O01,planta,14,10,4,confirmado,1062
+O01,planta,14,10,5,confirmado,1062
+O05,bolsa,13,9,1,confirmado,2097
+O06,balon,13,10,1,confirmado,2907
+O07,planta,12,9,1,confirmado,2970

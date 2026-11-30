@@ -1,0 +1,5 @@
+correccion,id,pose_antes,pose_despues,verificada
+1,M1,"(2,9,E) estimada (35 cm, 176 cm, 5 grados)","(2,9,E)",1
+2,M3,"(18,8,S) estimada (343 cm, 156 cm, 277 grados)","(18,8,S)",1
+3,M1,"(2,9,E) estimada (48 cm, 248 cm, 326 grados)","(2,9,E)",1
+4,M2,"(10,5,N) estimada (184 cm, 103 cm, 89 grados)","(10,5,N)",1

@@ -1,0 +1,9 @@
+motivo: fin normal
+peligros: 11
+bloques: 79
+cancelados: 11
+giros: 225
+alineaciones: 6
+objetos_vistos: 6
+anclajes: 0
+anclajes_rechazados: 0

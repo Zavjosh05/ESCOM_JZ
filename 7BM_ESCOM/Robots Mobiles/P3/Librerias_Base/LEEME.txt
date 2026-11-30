@@ -1,0 +1,26 @@
+LIBRERIAS BASE DEL ROBOT (traidas de la P2)
+===========================================
+
+Copia exacta (mismo contenido byte por byte) de las ultimas versiones usadas en
+P2/Examen/Practicas_Ultrasonico_ABC/Practica_C_WiFi/1_UNO/Practica_C_UNO/
+(identicas a las de Practica_B_Mapeo y, en el caso de Motores, a P2/Practicas/MotoresFreno).
+
+  Motores.h / .cpp     Version "MotoresFreno": adelante/atras/giros, diferencial,
+                       curva tipo automovil y motores_frenar() con contragolpe.
+                       Pines: DIR izq D2, PWM izq D5, DIR der D4, PWM der D6.
+                       (Todavia trae p1_a / p1_b_y_c de la P1 al final.)
+  Sensores.h / .cpp    3 HC-SR04 (frente D12/D13, izq D11/D9, der D8/D7),
+                       disparo uno por uno, mediana por bloque y FiltroMediana.
+  Movimiento.h / .cpp  Avance por celda y giro de 90 grados POR TIEMPO (sin encoders),
+                       calibracion cm/s, avance continuo. Depende de Config.h.
+  Config.h             Parametros de la practica B/C (celda, velocidades, tiempos de
+                       giro, freno, mapa). Es especifico de cada practica.
+
+*** Desde el 24/11/2026 Motores y Sensores viven en la libreria unica ***
+    Robots Mobiles/Librerias/RobotESCOM   ->  #include <RobotESCOM.h>
+(ver su README.md). Esta carpeta queda como referencia de lo que habia en la
+P2, y Movimiento.* + Config.h como plantilla para sketches de mapeo: al
+copiarlos a un sketch nuevo, en Movimiento.h/.cpp cambiar
+    #include "Motores.h"  ->  #include <RobotESCOM.h>
+    #include "Sensores.h" ->  (quitar)
+(Probado: la practica C completa compila asi con la libreria.)

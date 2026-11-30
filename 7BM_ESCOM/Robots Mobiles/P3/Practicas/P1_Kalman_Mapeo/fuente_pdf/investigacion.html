@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Práctica 1 · Filtro de Kalman en robótica móvil</title>
+<!--FUENTES--><link rel="stylesheet" href="estilo.css">
+<style>
+  @page {
+    @bottom-left  { content: "Práctica 1 · Parcial 3 · Filtro de Kalman en robótica móvil"; font-family: Inter, sans-serif; font-size: 6.6pt; color: #6b7685; }
+    @bottom-right { content: counter(page) " / " counter(pages); font-family: Inter, sans-serif; font-size: 6.6pt; color: #6b7685; }
+  }
+  .portada { height: 9.3in; display: flex; flex-direction: column; }
+  .portada h1 { font-size: 30pt; margin-top: 2pt; }
+  .portada .datos { margin-top: auto; font-size: 8.6pt; color: #4b5563; line-height: 1.6; }
+  .portada .datos b { color: var(--texto); }
+  .flujo { text-align: center; font-size: 8.6pt; color: var(--tenue); margin-top: 4pt; }
+  .eq { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; line-height: 1.55; background: var(--codigo-f);
+        border: 1px solid var(--borde); border-left: 3px solid var(--morado); border-radius: 4px; padding: 6pt 10pt;
+        white-space: pre; margin: 4pt 0 8pt; break-inside: avoid; }
+  .eq .c { color: #8a96a8; }
+  .indice { columns: 2; column-gap: 28pt; font-size: 8.9pt; line-height: 1.5; margin: 4pt 0 10pt; }
+  .indice .cap { font-weight: 600; margin-top: 6pt; break-inside: avoid; break-after: avoid; }
+  .indice .cap:first-child { margin-top: 0; }
+  .indice .cap .num { display: inline-block; width: 16pt; color: #6b7c93; font-weight: 600; }
+  .indice .sub { padding-left: 16pt; }
+  h1.contenido { font-size: 27pt; margin-bottom: 10pt; }
+  .preguntas { counter-reset: q; list-style: none; padding: 0; margin: 4pt 0 10pt; }
+  .preguntas li { counter-increment: q; padding-left: 22pt; position: relative; margin-bottom: 3pt; font-size: 10.2pt; }
+  .preguntas li::before { content: counter(q); position: absolute; left: 0; top: 1pt; width: 15pt; height: 15pt; border-radius: 50%;
+     background: var(--azul); color: #fff; font-size: 7.4pt; font-weight: 700; text-align: center; line-height: 15pt; }
+  .svg .t { font-size: 11px; fill: #1f2733; } .svg .tb { font-size: 11px; font-weight: 700; fill: #1f2733; }
+  .svg .ts { font-size: 9.5px; fill: #5f6b7a; } .svg .tm { font-family: "DejaVu Sans Mono", monospace; font-size: 9.5px; fill: #1f2733; }
+  .pred { fill: rgba(232,137,12,.13); stroke: #e8890c; stroke-width: 2; }
+  .med  { fill: rgba(59,111,216,.13); stroke: #3b6fd8; stroke-width: 2; }
+  .post { fill: rgba(31,157,85,.16); stroke: #1f9d55; stroke-width: 2.5; }
+  .gris { fill: rgba(95,107,122,.08); stroke: #5f6b7a; stroke-width: 1.5; }
+  td.num { text-align: right; white-space: nowrap; }
+  table.compacta td { padding: 3.4pt 7pt; }
+  .ref { font-size: 8.4pt; line-height: 1.55; padding-left: 16pt; margin: 2pt 0; }
+  .ref li { margin-bottom: 3pt; }
+  .caja.clave { border-left-color: var(--uno); background: var(--uno-f); }
+  .caja.clave ul { margin-top: 3pt; }
+  .glosario td:first-child { font-weight: 600; width: 118pt; }
+</style></head>
+<body>
+
+<!-- ============================== PORTADA ============================== -->
+<div class="portada">
+  <p class="kicker">Práctica 1 · Parcial 3 · Robots móviles</p>
+  <h1>Filtro de Kalman<br>en robótica móvil</h1>
+  <p class="lead">Investigación: qué es el filtro de Kalman, cómo se usa para seguir trayectorias, por qué importa en
+  robótica móvil, cómo se combina con la inteligencia artificial y cómo se usa para hacer mapas. Explicado desde cero,
+  con ejemplos numéricos, diagramas y simulaciones propias, y aterrizado al robot del curso como preparación para la
+  práctica de mapeo con cámara y ultrasónicos.</p>
+
+  <figure class="svg" style="margin-top:18pt">
+    <svg viewBox="0 0 680 290" xmlns="http://www.w3.org/2000/svg">
+      <line x1="30" y1="230" x2="650" y2="230" stroke="#9aa5b4" stroke-width="1"/>
+      <gauss media="260" sigma="60" clase="pred"/>
+      <gauss media="420" sigma="40" clase="med"/>
+      <gauss media="370.8" sigma="33.3" clase="post"/>
+      <line x1="260" y1="150" x2="260" y2="230" stroke="#e8890c" stroke-dasharray="3 3"/>
+      <line x1="420" y1="110" x2="420" y2="230" stroke="#3b6fd8" stroke-dasharray="3 3"/>
+      <line x1="370.8" y1="86" x2="370.8" y2="230" stroke="#1f9d55" stroke-dasharray="3 3"/>
+      <text x="70" y="132" class="tb" style="fill:#c2650a">Predicción</text>
+      <text x="70" y="146" class="ts">lo que dice el modelo</text>
+      <text x="70" y="158" class="ts">(PWM × tiempo)</text>
+      <text x="470" y="100" class="tb" style="fill:#3b6fd8">Medición</text>
+      <text x="470" y="114" class="ts">lo que dice el HC-SR04</text>
+      <text x="300" y="66" class="tb" style="fill:#1f9d55">Estimación de Kalman</text>
+      <text x="300" y="80" class="ts">más angosta que las dos: menos incertidumbre</text>
+      <text x="340" y="252" class="ts" text-anchor="middle">distancia a la pared</text>
+      <text x="260" y="268" class="tm" text-anchor="middle" style="fill:#c2650a">σ = 60</text>
+      <text x="420" y="268" class="tm" text-anchor="middle" style="fill:#3b6fd8">σ = 40</text>
+      <text x="370" y="284" class="tm" text-anchor="middle" style="fill:#1f9d55">σ = 33</text>
+    </svg>
+  </figure>
+  <p class="flujo">predecir → medir → comparar → corregir → repetir</p>
+
+  <div class="datos">
+    <b>Alumno:</b> Zavaleta Guerrero Joshua Ivan · Robots Móviles · ESCOM–IPN<br>
+    <b>Plataforma:</b> kit «WiFi Camera Smart Robot Car» · Arduino UNO + ESP32-CAM + 3 × HC-SR04<br>
+    <b>Simulaciones:</b> <code>kalman_demos.py</code> (Python 3, numpy, matplotlib) · código del UNO en la librería <code>RobotESCOM</code><br>
+    <b>Fecha:</b> 24 de noviembre de 2026
+  </div>
+</div>
+
+<!-- ============================== CONTENIDO ============================== -->
+<div class="salto"></div>
+<h1 class="contenido">Contenido</h1>
+<div class="indice">
+  <div class="cap"><span class="num">1</span>¿Qué es el filtro de Kalman?</div>
+  <div class="sub">1.1 La idea con un ejemplo cotidiano</div><div class="sub">1.2 Tres conceptos de probabilidad</div><div class="sub">1.3 Ejemplo numérico paso a paso</div><div class="sub">1.4 El modelo general</div><div class="sub">1.5 Predicción y corrección</div><div class="sub">1.6 Q y R: las perillas del filtro</div><div class="sub">1.7 Cuando el mundo no es lineal: EKF, UKF</div><div class="sub">1.8 La compuerta contra ecos espurios</div><div class="sub">1.9 Ejemplo completo: Kalman 1D en el HC-SR04</div>
+  <div class="cap"><span class="num">2</span>Seguimiento de trayectorias</div>
+  <div class="sub">2.1 Dos significados</div><div class="sub">2.2 El modelo del robot diferencial</div><div class="sub">2.3 Por qué se pierde el rumbo</div><div class="sub">2.4 Qué mide un ultrasónico contra una pared</div><div class="sub">2.5 Qué corrige cada sensor</div><div class="sub">2.6 Receta general</div><div class="sub">2.7 EKF de pose en nuestro robot</div><div class="sub">2.8 La trayectoria de un objeto en video</div>
+  <div class="cap"><span class="num">3</span>Relevancia en robótica móvil</div>
+  <div class="sub">3.1 Ningún sensor basta solo</div><div class="sub">3.2 Fusión: lo mejor de cada sensor</div><div class="sub">3.3 Dónde se usa</div><div class="sub">3.4 Limitaciones</div>
+  <div class="cap"><span class="num">4</span>Kalman e inteligencia artificial</div>
+  <div class="sub">4.1 La red percibe, Kalman recuerda</div><div class="sub">4.2 Tracking-by-detection paso a paso</div><div class="sub">4.3 Otras formas de combinarlos</div><div class="sub">4.4 ¿Por qué no solo IA?</div>
+  <div class="cap"><span class="num">5</span>Hacer mapas con Kalman</div>
+  <div class="sub">5.1 Por qué la pose importa</div><div class="sub">5.2 La rejilla de ocupación</div><div class="sub">5.3 Log-odds: sumar evidencia</div><div class="sub">5.4 Pose filtrada + rejilla</div><div class="sub">5.5 EKF-SLAM</div><div class="sub">5.6 Otras formas</div>
+  <div class="cap"><span class="num">6</span>De la investigación a la práctica</div>
+  <div class="sub">6.1 Arquitectura propuesta</div><div class="sub">6.2 Tiempos y latencia</div><div class="sub">6.3 El ciclo principal en la PC</div><div class="sub">6.4 El modelo de IA</div><div class="sub">6.5 Dónde va cada Kalman</div><div class="sub">6.6 Experimentos para sintonizar</div><div class="sub">6.7 Hardware y preguntas</div>
+  <div class="cap"><span class="num">7</span>Conclusiones</div>
+  <div class="cap"><span class="num">8</span>Glosario</div>
+  <div class="cap"><span class="num">9</span>Referencias</div>
+</div>
+
+<h2>Preguntas de la práctica</h2>
+<ol class="preguntas">
+  <li>¿Qué es el filtro de Kalman? <span style="color:#6b7c93">(capítulo 1)</span></li>
+  <li>¿Cómo se implementa para seguimiento de trayectorias? <span style="color:#6b7c93">(capítulo 2)</span></li>
+  <li>¿Cuál es su relevancia en robótica móvil? <span style="color:#6b7c93">(capítulo 3)</span></li>
+  <li>¿Cómo se complementa con algoritmos de IA? <span style="color:#6b7c93">(capítulo 4)</span></li>
+  <li>¿Cómo se implementa para hacer mapas con robots móviles? <span style="color:#6b7c93">(capítulo 5)</span></li>
+</ol>
+
+<figure class="svg">
+  <svg viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="fm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker></defs>
+    <rect x="6" y="22" width="160" height="56" rx="8" fill="#fff7e8" stroke="#e8890c" stroke-width="1.5"/>
+    <text x="86" y="44" class="tb" text-anchor="middle">Modelo de movimiento</text>
+    <text x="86" y="62" class="ts" text-anchor="middle">u: PWM, tiempo, (v, ω)</text>
+    <rect x="6" y="118" width="160" height="56" rx="8" fill="#eef4fe" stroke="#3b6fd8" stroke-width="1.5"/>
+    <text x="86" y="140" class="tb" text-anchor="middle">Sensores</text>
+    <text x="86" y="158" class="ts" text-anchor="middle">z: HC-SR04, cámara + IA</text>
+    <rect x="226" y="62" width="170" height="76" rx="8" fill="#ecf8f1" stroke="#1f9d55" stroke-width="1.5"/>
+    <text x="311" y="88" class="tb" text-anchor="middle">Filtro de Kalman</text>
+    <text x="311" y="106" class="ts" text-anchor="middle">predecir · corregir</text>
+    <text x="311" y="124" class="ts" text-anchor="middle">capítulo 1</text>
+    <path d="M166,50 L224,86" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fm)"/>
+    <path d="M166,146 L224,114" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fm)"/>
+    <text x="311" y="156" class="tm" text-anchor="middle">salida: x̂ y P</text>
+    <rect x="530" y="8" width="144" height="50" rx="8" fill="#fff" stroke="#9aa5b4"/>
+    <text x="602" y="30" class="tb" text-anchor="middle">Trayectoria</text><text x="602" y="46" class="ts" text-anchor="middle">capítulo 2</text>
+    <rect x="530" y="76" width="144" height="50" rx="8" fill="#fff" stroke="#9aa5b4"/>
+    <text x="602" y="98" class="tb" text-anchor="middle">Video + IA</text><text x="602" y="114" class="ts" text-anchor="middle">capítulo 4</text>
+    <rect x="530" y="144" width="144" height="50" rx="8" fill="#fff" stroke="#9aa5b4"/>
+    <text x="602" y="166" class="tb" text-anchor="middle">Mapa</text><text x="602" y="182" class="ts" text-anchor="middle">capítulo 5</text>
+    <path d="M396,90 L420,90 L420,33 L528,33" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fm)"/>
+    <path d="M396,100 L420,100 L420,101 L528,101" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fm)"/>
+    <path d="M396,110 L420,110 L420,169 L528,169" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fm)"/>
+    <text x="311" y="200" class="ts" text-anchor="middle">Capítulo 3: por qué todo esto importa · Capítulo 6: cómo se aplica en los incisos A, B y C</text>
+  </svg>
+  <figcaption><b>Figura 1.</b> Mapa del documento. El filtro de Kalman junta un modelo y unos sensores, y su salida
+  (estimación + incertidumbre) alimenta las tres aplicaciones que pide la práctica.</figcaption>
+</figure>
+
+<div class="caja">
+  <span class="t">Hacia dónde va esto</span>
+  <p>La parte práctica pide que el robot <b>mapee el salón con la cámara y los ultrasónicos</b>, usando un
+  <b>modelo de IA</b> (por definir) y corrigiendo sus mediciones con el <b>filtro de Kalman</b>, tanto en el video
+  como en el seguimiento de la trayectoria. Cada capítulo termina con sus <b>ideas clave</b> y el capítulo 6 junta todo
+  en una propuesta concreta. Al final hay un <b>glosario</b> con los términos técnicos.</p>
+</div>
+<div class="caja analogia">
+  <span class="t">Las simulaciones</span>
+  <p>Las gráficas salen de <code>kalman_demos.py</code> (carpeta de esta práctica). Son simulaciones con ruido inventado
+  pero realista: sirven para entender el comportamiento, no sustituyen medir el robot real (sección 6.6).</p>
+</div>
+
+<!-- ============================== CAP 1 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 1</p>
+<h1>¿Qué es el filtro de Kalman?</h1>
+<p class="lead">Un algoritmo que combina lo que <b>predice un modelo</b> con lo que <b>mide un sensor</b>, pesando cada uno
+según qué tan confiable es. El resultado es mejor que cualquiera de los dos por separado.</p>
+
+<h2>1.1 La idea con un ejemplo cotidiano</h2>
+<p>Imagina que el robot avanza por un pasillo y queremos saber a qué distancia está de la pared del fondo. Tenemos dos
+«testigos»:</p>
+<ul class="lista">
+  <li><b>El modelo</b> dice: «estaba a 130 cm, avancé 1.5 s a unos 20 cm/s, así que debo estar a <b>100 cm</b>». Pero
+    sabemos que el robot no avanza exactamente lo calculado (patina, la batería baja), así que le tenemos una confianza
+    de <b>±4 cm</b>.</li>
+  <li><b>El ultrasónico</b> dice: «la pared está a <b>106 cm</b>». Tampoco es perfecto: tiene ruido de <b>±3 cm</b>.</li>
+</ul>
+<p>¿A quién le creemos? Ni a uno ni al otro por completo: lo razonable es un <b>promedio ponderado</b>, con más peso para
+el que tiene menos ruido. Eso es, en esencia, el filtro de Kalman. Lo que lo hace especial es que:</p>
+<ol style="padding-left:16pt; margin:2pt 0 8pt">
+  <li>calcula los pesos <b>automáticamente</b> a partir de las incertidumbres,</li>
+  <li>además de la estimación, dice <b>qué tan seguro está</b> de ella, y</li>
+  <li>lo repite en cada instante: la estimación de ahora se convierte en el punto de partida del modelo en el siguiente
+    paso. Por eso es <b>recursivo</b> y no necesita guardar el historial de mediciones (cabe en un Arduino UNO).</li>
+</ol>
+<div class="caja analogia">
+  <span class="t">Analogía: navegar a la antigua</span>
+  <p>Un marinero sin GPS estima su posición con la velocidad del barco y el tiempo transcurrido (el <i>modelo</i>). De
+  vez en cuando ve un faro (la <i>medición</i>) y corrige. Entre faro y faro su incertidumbre crece; cada vez que ve uno,
+  se reduce. El filtro de Kalman hace exactamente eso, pero con números.</p>
+</div>
+<p>El filtro fue publicado por Rudolf E. Kálmán en 1960 y se usó casi de inmediato en la navegación del programa
+Apollo. Si el sistema es <b>lineal</b> y los ruidos son <b>gaussianos de media cero</b>, es el estimador
+<b>óptimo</b>: ningún otro método da, en promedio, un error cuadrático menor.</p>
+
+<h2>1.2 Tres conceptos de probabilidad que se necesitan</h2>
+<h3>Media y desviación estándar</h3>
+<p>Si medimos 100 veces la misma pared con el HC-SR04, no sale siempre lo mismo. La <b>media</b> (μ) es el valor
+central y la <b>desviación estándar</b> (σ) mide qué tan dispersas están las lecturas. La <b>varianza</b> es σ²: es la
+que se usa en las cuentas, porque las varianzas de errores independientes se suman.</p>
+<h3>La distribución normal (campana de Gauss)</h3>
+<p>El filtro supone que los errores tienen forma de campana. Una campana queda completamente descrita por solo dos
+números, μ y σ, y eso es lo que el filtro guarda: <b>una estimación (μ) y su incertidumbre (σ² o, en varias
+dimensiones, la matriz P)</b>.</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg">
+    <line x1="40" y1="160" x2="640" y2="160" stroke="#9aa5b4"/>
+    <gauss media="340" sigma="80" k="9600" base="160" clase="med"/>
+    <line x1="340" y1="40" x2="340" y2="160" stroke="#3b6fd8" stroke-dasharray="3 3"/>
+    <line x1="260" y1="86" x2="260" y2="160" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <line x1="420" y1="86" x2="420" y2="160" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <line x1="180" y1="144" x2="180" y2="160" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <line x1="500" y1="144" x2="500" y2="160" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <text x="340" y="174" class="tm" text-anchor="middle">μ</text>
+    <text x="260" y="174" class="tm" text-anchor="middle">μ−σ</text><text x="420" y="174" class="tm" text-anchor="middle">μ+σ</text>
+    <text x="180" y="174" class="tm" text-anchor="middle">μ−2σ</text><text x="500" y="174" class="tm" text-anchor="middle">μ+2σ</text>
+    <path d="M260,186 L260,192 L420,192 L420,186" stroke="#3b6fd8" fill="none"/>
+    <text x="340" y="190" class="ts" text-anchor="middle" style="fill:#3b6fd8">68 % de las lecturas</text>
+    <path d="M180,200 L180,206 L500,206 L500,200" stroke="#5f6b7a" fill="none"/>
+    <text x="340" y="213" class="ts" text-anchor="middle">95 % de las lecturas</text>
+    <text x="350" y="34" class="ts">valor más probable</text>
+    <text x="40" y="50" class="ts">σ chica → campana angosta y alta</text>
+    <text x="40" y="63" class="ts">(estoy seguro)</text>
+    <text x="40" y="84" class="ts">σ grande → ancha y baja</text>
+    <text x="40" y="97" class="ts">(no estoy seguro)</text>
+  </svg>
+  <figcaption><b>Figura 2.</b> La campana de Gauss. Con un HC-SR04 de σ = 2 cm, el 95 % de las lecturas cae a menos de
+  4 cm del valor real; una lectura 20 cm fuera es casi seguro un eco espurio (sección 1.8).</figcaption>
+</figure>
+<h3>Covarianza: cuando dos errores van juntos</h3>
+<p>Con varias variables (por ejemplo x, y y el rumbo θ del robot) no basta una σ por variable: los errores pueden
+estar <b>relacionados</b>. Si el robot gira de más, además de equivocarse en θ termina desviado hacia un lado, así que
+el error de θ y el error de y «van juntos». La <b>matriz de covarianza P</b> guarda las varianzas en su diagonal y
+estas relaciones fuera de ella. Gráficamente, en dos dimensiones la incertidumbre es una <b>elipse</b>; en la
+sección 2.5 se verá por qué esto importa tanto.</p>
+
+<h2>1.3 Ejemplo numérico paso a paso</h2>
+<p>Con los números del pasillo (sección 1.1): predicción 100 cm con σ = 4 cm, medición 106 cm con σ = 3 cm.</p>
+<table class="compacta">
+  <thead><tr><th style="width:96pt">Paso</th><th>Cuenta</th><th style="width:96pt">Resultado</th></tr></thead>
+  <tbody>
+    <tr><td>Varianzas</td><td>Predicción: <code>P⁻ = 4² = 16</code>. Sensor: <code>R = 3² = 9</code></td><td></td></tr>
+    <tr><td>Innovación</td><td><code>y = z − x⁻ = 106 − 100</code>: cuánto «sorprende» la medición</td><td class="num">6 cm</td></tr>
+    <tr><td>Ganancia</td><td><code>K = P⁻ / (P⁻ + R) = 16 / 25</code>: cuánto le creemos a la sorpresa</td><td class="num">0.64</td></tr>
+    <tr><td>Estimación</td><td><code>x = x⁻ + K·y = 100 + 0.64 · 6</code></td><td class="num"><b>103.8 cm</b></td></tr>
+    <tr><td>Nueva varianza</td><td><code>P = (1 − K)·P⁻ = 0.36 · 16 = 5.76</code></td><td class="num"><b>σ = 2.4 cm</b></td></tr>
+  </tbody>
+</table>
+<figure class="svg">
+  <svg viewBox="0 0 700 215" xmlns="http://www.w3.org/2000/svg">
+    <line x1="40" y1="180" x2="680" y2="180" stroke="#9aa5b4"/>
+    <gauss media="340" sigma="100" k="6000" base="180" x0="40" x1="680" clase="pred"/>
+    <gauss media="490" sigma="75" k="6000" base="180" x0="40" x1="680" clase="med"/>
+    <gauss media="436" sigma="60" k="6000" base="180" x0="40" x1="680" clase="post"/>
+    <line x1="340" y1="120" x2="340" y2="180" stroke="#e8890c" stroke-dasharray="3 3"/>
+    <line x1="490" y1="100" x2="490" y2="180" stroke="#3b6fd8" stroke-dasharray="3 3"/>
+    <line x1="436" y1="80" x2="436" y2="180" stroke="#1f9d55" stroke-dasharray="3 3"/>
+    <text x="150" y="128" class="tb" style="fill:#c2650a">Modelo: 100 ± 4 cm</text>
+    <text x="520" y="92" class="tb" style="fill:#3b6fd8">Sensor: 106 ± 3 cm</text>
+    <text x="300" y="66" class="tb" style="fill:#1f9d55">Kalman: 103.8 ± 2.4 cm</text>
+    <g class="tm" text-anchor="middle">
+      <text x="140" y="196">92</text><text x="240" y="196">96</text><text x="340" y="196">100</text>
+      <text x="440" y="196">104</text><text x="540" y="196">108</text><text x="640" y="196">112</text>
+    </g>
+    <text x="360" y="211" class="ts" text-anchor="middle">distancia a la pared [cm]</text>
+  </svg>
+  <figcaption><b>Figura 3.</b> El resultado queda más cerca del sensor (porque tiene menos ruido) y es <b>más angosto
+  que ambos</b>: juntar dos fuentes independientes siempre reduce la incertidumbre.</figcaption>
+</figure>
+<div class="caja bien">
+  <span class="t">Dos cosas para notar</span>
+  <ul>
+    <li>La estimación quedó al 64 % del camino entre el modelo y el sensor: ese 64 % es justamente K.</li>
+    <li>σ = 2.4 cm es menor que 3 (sensor) y que 4 (modelo). Por eso vale la pena tener un modelo aunque sea malo.</li>
+  </ul>
+</div>
+
+<h2>1.4 El modelo general</h2>
+<p>En el caso general el estado no es un número sino un vector, y las «cuentas» son con matrices. Los símbolos:</p>
+<table>
+  <thead><tr><th style="width:44pt">Símbolo</th><th>Significado</th><th>Ejemplo en nuestro robot</th></tr></thead>
+  <tbody>
+    <tr><td><b>x</b></td><td>Estado: lo que se quiere estimar</td><td>Distancia a la pared y su velocidad; o la pose (x, y, θ)</td></tr>
+    <tr><td><b>u</b></td><td>Entrada de control</td><td>PWM o velocidad comandada (v, ω)</td></tr>
+    <tr><td><b>z</b></td><td>Medición</td><td>Lectura del HC-SR04; centro del <i>bounding box</i> de YOLO</td></tr>
+    <tr><td><b>F</b></td><td>Modelo de transición: cómo cambia el estado solo</td><td><code>d_k = d_k−1 + v·Δt</code></td></tr>
+    <tr><td><b>B</b></td><td>Cómo afecta el control</td><td><code>x += v·Δt·cos θ</code></td></tr>
+    <tr><td><b>H</b></td><td>Qué parte del estado «ve» el sensor</td><td>El ultrasónico mide <code>d</code>, no <code>v</code></td></tr>
+    <tr><td><b>Q</b></td><td>Ruido de <b>proceso</b>: qué tan malo es el modelo</td><td>Las ruedas patinan; el motor derecho es más débil</td></tr>
+    <tr><td><b>R</b></td><td>Ruido de <b>medición</b>: qué tan malo es el sensor</td><td>σ ≈ 1–2 cm del HC-SR04 → R ≈ 1–4 cm²</td></tr>
+    <tr><td><b>P</b></td><td>Covarianza del estado: incertidumbre actual</td><td>Crece al predecir y baja al medir</td></tr>
+  </tbody>
+</table>
+<div class="eq">x<sub>k</sub> = F·x<sub>k−1</sub> + B·u<sub>k</sub> + w<sub>k</sub>        w ~ N(0, Q)   <span class="c">← modelo de movimiento</span>
+z<sub>k</sub> = H·x<sub>k</sub> + v<sub>k</sub>                     v ~ N(0, R)   <span class="c">← modelo del sensor</span></div>
+<p>Se lee así: «el estado nuevo es el anterior transformado por F, más el efecto del control, más un error aleatorio
+de tamaño Q» y «el sensor ve una parte del estado (H), más un error de tamaño R».</p>
+
+<h2>1.5 Predicción y corrección</h2>
+<p>El algoritmo repite dos pasos. Son las mismas cuentas del ejemplo de la sección 1.3, escritas con matrices:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker></defs>
+    <rect x="120" y="40" width="200" height="96" rx="8" fill="#fff7e8" stroke="#e8890c" stroke-width="1.5"/>
+    <text x="220" y="60" class="tb" text-anchor="middle">PREDICCIÓN</text>
+    <text x="220" y="84" class="tm" text-anchor="middle">x⁻ = F·x + B·u</text>
+    <text x="220" y="102" class="tm" text-anchor="middle">P⁻ = F·P·Fᵀ + Q</text>
+    <text x="220" y="124" class="ts" text-anchor="middle">la incertidumbre crece</text>
+    <rect x="380" y="28" width="220" height="120" rx="8" fill="#ecf8f1" stroke="#1f9d55" stroke-width="1.5"/>
+    <text x="490" y="47" class="tb" text-anchor="middle">CORRECCIÓN</text>
+    <text x="490" y="66" class="tm" text-anchor="middle">y = z − H·x⁻</text>
+    <text x="490" y="81" class="tm" text-anchor="middle">S = H·P⁻·Hᵀ + R</text>
+    <text x="490" y="96" class="tm" text-anchor="middle">K = P⁻·Hᵀ·S⁻¹</text>
+    <text x="490" y="111" class="tm" text-anchor="middle">x = x⁻ + K·y</text>
+    <text x="490" y="126" class="tm" text-anchor="middle">P = (I − K·H)·P⁻</text>
+    <text x="490" y="141" class="ts" text-anchor="middle">la incertidumbre baja</text>
+    <path d="M320,72 L378,72" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fl)"/>
+    <text x="349" y="66" class="ts" text-anchor="middle">x⁻, P⁻</text>
+    <path d="M490,148 L490,172 L220,172 L220,138" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fl)"/>
+    <text x="355" y="166" class="ts" text-anchor="middle">x, P → siguiente paso</text>
+    <path d="M30,88 L118,88" stroke="#e8890c" stroke-width="1.5" fill="none" marker-end="url(#fl)"/>
+    <text x="30" y="80" class="ts">u: comando</text><text x="30" y="104" class="ts">(PWM, tiempo)</text>
+    <path d="M490,6 L490,26" stroke="#3b6fd8" stroke-width="1.5" fill="none" marker-end="url(#fl)"/>
+    <text x="500" y="16" class="ts">z: lectura del sensor</text>
+    <path d="M600,88 L660,88" stroke="#1f9d55" stroke-width="1.5" fill="none" marker-end="url(#fl)"/>
+    <text x="630" y="80" class="ts" text-anchor="middle">x̂, P</text>
+  </svg>
+  <figcaption><b>Figura 4.</b> El ciclo del filtro. <code>y</code> es la <i>innovación</i> (la sorpresa), <code>S</code> su
+  incertidumbre esperada y <code>K</code> la <i>ganancia de Kalman</i>.</figcaption>
+</figure>
+<table class="compacta">
+  <thead><tr><th style="width:118pt">Ecuación</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td><code>x⁻ = F·x + B·u</code></td><td>Mueve la estimación con el modelo: «si iba aquí y mandé este comando, ahora debo estar allá».</td></tr>
+    <tr><td><code>P⁻ = F·P·Fᵀ + Q</code></td><td>La incertidumbre vieja se transforma con el movimiento (F·P·Fᵀ) y se le suma la del modelo (Q). <b>Siempre crece.</b></td></tr>
+    <tr><td><code>y = z − H·x⁻</code></td><td>Innovación: lo que el sensor dice menos lo que <i>esperábamos</i> que dijera.</td></tr>
+    <tr><td><code>S = H·P⁻·Hᵀ + R</code></td><td>Qué tan grande <i>debería</i> ser la innovación: incertidumbre de la predicción vista por el sensor + ruido del sensor.</td></tr>
+    <tr><td><code>K = P⁻·Hᵀ·S⁻¹</code></td><td>Ganancia: «incertidumbre del modelo / incertidumbre total». Es el 0.64 del ejemplo.</td></tr>
+    <tr><td><code>x = x⁻ + K·y</code></td><td>Corrige la predicción una fracción K de la sorpresa.</td></tr>
+    <tr><td><code>P = (I − K·H)·P⁻</code></td><td>La incertidumbre baja, más cuanto mayor fue K. <b>Siempre baja (o se queda igual).</b></td></tr>
+  </tbody>
+</table>
+<div class="caja analogia">
+  <span class="t">Intuición de la ganancia</span>
+  <p>En el caso de una sola variable, <code>K = P⁻ / (P⁻ + R)</code>, un número entre 0 y 1:</p>
+  <ul>
+    <li>Sensor muy bueno (R → 0): K → 1 y el filtro le cree a la medición.</li>
+    <li>Sensor muy malo (R → ∞): K → 0 y el filtro le cree al modelo.</li>
+    <li>Si pasa mucho tiempo sin medir, P⁻ crece, K sube y la siguiente medición pesa más.</li>
+  </ul>
+</div>
+<p>La figura 5 muestra cómo evoluciona la incertidumbre en el tiempo: sube en cada predicción, baja en cada medición, y
+se estabiliza en un valor que es <b>menor que el ruido del propio sensor</b>. Si las mediciones dejan de llegar (un
+sensor que no recibe eco, una cámara tapada), la incertidumbre crece sin freno hasta que vuelve a haber datos.</p>
+<figure>
+  <img src="../img/E_diente_de_sierra.png" style="width:100%">
+  <figcaption><b>Figura 5.</b> El «diente de sierra» de la incertidumbre: el modelo predice cada 0.1 s (se equivoca
+  ~8 cm/s) y el HC-SR04 (σ = 2 cm) mide cada 0.5 s. Con mediciones, σ oscila entre 1.5 y 2.4 cm. En los 3 s sin
+  mediciones (franja naranja) llega a 5 cm, y la primera medición que vuelve a llegar la baja de golpe.</figcaption>
+</figure>
+
+<h2>1.6 Q y R: las perillas del filtro</h2>
+<p>El algoritmo es fijo; lo que se ajusta para cada robot son Q y R. <b>R</b> se puede <b>medir</b>: es la varianza del
+sensor con el robot quieto. <b>Q</b> es más difícil, porque representa «qué tanto puede equivocarse el modelo», y
+normalmente se ajusta probando. La figura 6 muestra el mismo filtro, con los mismos datos, cambiando solo Q:</p>
+<figure>
+  <img src="../img/D_sintonia_Q.png" style="width:100%">
+  <figcaption><b>Figura 6.</b> El robot se acerca a una pared, se detiene 2 s y luego se aleja. Arriba, con Q muy chica el
+  filtro «confía de más» en el modelo de velocidad constante: no cree que el robot se detuvo y se pasa casi 10 cm.
+  Abajo, con Q muy grande casi no filtra. En medio, el balance.</figcaption>
+</figure>
+<table class="compacta">
+  <thead><tr><th style="width:120pt">Síntoma</th><th>Causa probable</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>Se atrasa cuando el robot cambia de velocidad o gira</td><td>Q muy chica (o R muy grande)</td><td>Subir Q</td></tr>
+    <tr><td>La estimación tiembla casi igual que el sensor</td><td>Q muy grande (o R muy chica)</td><td>Bajar Q o subir R</td></tr>
+    <tr><td>Ignora todas las mediciones y diverge</td><td>P quedó muy chica + compuerta</td><td>Subir Q; reiniciar el filtro</td></tr>
+  </tbody>
+</table>
+
+<h2>1.7 Cuando el mundo no es lineal: EKF, UKF</h2>
+<p>El filtro de Kalman clásico necesita que el modelo y el sensor sean <b>lineales</b> (multiplicar por una matriz). Pero
+el robot se mueve con <code>cos θ</code> y <code>sin θ</code>, y un sensor que mide distancia y ángulo usa raíces y
+<code>atan2</code>. Si se pasa una campana por una función curva, deja de ser campana.</p>
+<p>El <b>filtro de Kalman extendido (EKF)</b> resuelve esto aproximando la función por su <b>recta tangente</b> en la
+estimación actual. La pendiente de esa recta es la derivada; con varias variables, la matriz de derivadas se llama
+<b>jacobiano</b>: <code>F = ∂f/∂x</code> para el movimiento y <code>H = ∂h/∂x</code> para el sensor. Con esas matrices
+se usan exactamente las mismas ecuaciones de la figura 4.</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+    <line x1="90" y1="260" x2="440" y2="260" stroke="#9aa5b4"/>
+    <line x1="90" y1="260" x2="90" y2="40" stroke="#9aa5b4"/>
+    <text x="440" y="254" class="ts" text-anchor="end">x (entrada, p. ej. θ)</text>
+    <text x="96" y="48" class="ts">f(x) (salida)</text>
+    <logistica x0="100" x1="430" base="250" alto="170" centro="250" escala="38"/>
+    <line x1="170" y1="254.5" x2="330" y2="75.5" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6 4"/>
+    <line x1="250" y1="165" x2="250" y2="260" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <line x1="90" y1="165" x2="250" y2="165" stroke="#5f6b7a" stroke-dasharray="2 3"/>
+    <circle cx="250" cy="165" r="4" fill="#1f2733"/>
+    <gauss media="250" sigma="30" k="-1200" base="266" x0="150" x1="350" clase="pred"/>
+    <gaussv media="165" sigma="33.5" k="1200" base="84" y0="60" y1="270" clase="post"/>
+    <text x="352" y="300" class="ts" style="fill:#c2650a">incertidumbre de entrada</text>
+    <text x="8" y="56" class="ts" style="fill:#1f9d55">salida</text>
+    <text x="8" y="68" class="ts" style="fill:#1f9d55">(aprox.)</text>
+    <text x="330" y="70" class="ts" style="fill:#8b5cf6">recta tangente = jacobiano</text>
+    <text x="360" y="104" class="ts">curva real f(x)</text>
+    <text x="256" y="180" class="ts">estimación actual</text>
+    <text x="470" y="80" class="tb">Por qué funciona</text>
+    <text x="470" y="98" class="ts">Si la campana de entrada es angosta,</text>
+    <text x="470" y="111" class="ts">en ese tramo la curva casi es recta,</text>
+    <text x="470" y="124" class="ts">y la aproximación es muy buena.</text>
+    <text x="470" y="156" class="tb">Cuándo falla</text>
+    <text x="470" y="174" class="ts">Si la incertidumbre es grande (p. ej.</text>
+    <text x="470" y="187" class="ts">no sé si el rumbo es 0° o 40°), la recta</text>
+    <text x="470" y="200" class="ts">ya no se parece a la curva y el EKF</text>
+    <text x="470" y="213" class="ts">puede divergir. Por eso conviene</text>
+    <text x="470" y="226" class="ts">medir seguido y no dejar crecer P.</text>
+  </svg>
+  <figcaption><b>Figura 7.</b> La idea del EKF: en lugar de la curva real (negra) usa su recta tangente (morada) en la
+  estimación actual. Una campana que pasa por una recta sigue siendo campana, y así se pueden usar las ecuaciones del
+  Kalman normal.</figcaption>
+</figure>
+<table>
+  <thead><tr><th style="width:92pt">Variante</th><th>Cuándo se usa</th><th>Idea</th></tr></thead>
+  <tbody>
+    <tr><td><b>KF</b> (lineal)</td><td>Modelo y sensor lineales: el Kalman 1D del HC-SR04, el tracking en video</td><td>Las ecuaciones de la figura 4</td></tr>
+    <tr><td><b>EKF</b> (extendido)</td><td>No lineal pero «suave»: la pose del robot, sensores rango-ángulo</td><td>Linealiza con jacobianos (figura 7)</td></tr>
+    <tr><td><b>UKF</b> (unscented)</td><td>Muy no lineal</td><td>En lugar de derivar, pasa 2n+1 «puntos sigma» por la función real y vuelve a ajustar una campana</td></tr>
+    <tr><td><b>Filtro de partículas</b> (MCL)</td><td>Varias hipótesis: «puedo estar en cualquiera de dos pasillos iguales»</td><td>Miles de posibles poses con pesos. No es Kalman, pero es de la misma familia bayesiana</td></tr>
+  </tbody>
+</table>
+<p>Todas son casos del <b>filtro de Bayes</b>: predecir con el modelo de movimiento y corregir con el modelo del
+sensor. Es la idea central del libro <i>Probabilistic Robotics</i> (Thrun, Burgard y Fox).</p>
+
+<h2>1.8 La compuerta contra ecos espurios</h2>
+<p>El filtro supone ruido en forma de campana, pero el HC-SR04 a veces regresa lecturas absurdas: rebotes en la pata de
+una silla, el eco de otro sensor o un objeto que no está en el modelo. Si el filtro las acepta, la estimación brinca.
+La solución es una <b>compuerta</b>: antes de corregir, se revisa si la innovación es razonable comparada con lo que se
+esperaba (<code>S</code>).</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 175" xmlns="http://www.w3.org/2000/svg">
+    <rect x="212" y="30" width="256" height="110" fill="rgba(31,157,85,.07)"/>
+    <line x1="40" y1="140" x2="640" y2="140" stroke="#9aa5b4"/>
+    <gauss media="340" sigma="50" k="4000" base="140" clase="med"/>
+    <line x1="212" y1="30" x2="212" y2="140" stroke="#1f9d55" stroke-dasharray="4 3"/>
+    <line x1="468" y1="30" x2="468" y2="140" stroke="#1f9d55" stroke-dasharray="4 3"/>
+    <text x="340" y="24" class="ts" text-anchor="middle" style="fill:#1f9d55">compuerta: |y| &lt; 2.57·√S (99 % de las lecturas buenas)</text>
+    <line x1="340" y1="60" x2="340" y2="140" stroke="#3b6fd8" stroke-dasharray="3 3"/>
+    <text x="340" y="156" class="tm" text-anchor="middle">H·x⁻ (lo esperado)</text>
+    <circle cx="372" cy="140" r="6" fill="#1f9d55"/>
+    <text x="380" y="128" class="ts" style="fill:#1f9d55">aceptada</text>
+    <circle cx="580" cy="140" r="6" fill="#dc2626"/>
+    <text x="580" y="124" class="ts" text-anchor="middle" style="fill:#dc2626">rechazada:</text>
+    <text x="580" y="160" class="ts" text-anchor="middle" style="fill:#dc2626">eco espurio</text>
+  </svg>
+  <figcaption><b>Figura 8.</b> La compuerta de Mahalanobis en una dimensión: la medición se acepta solo si cae dentro de
+  la zona verde, es decir, si <code>y²/S &lt; 6.63</code> (χ² con 1 grado de libertad al 99 %). Se llama «de Mahalanobis»
+  porque mide la distancia <i>en desviaciones estándar</i>, no en centímetros.</figcaption>
+</figure>
+<p>Lo bueno de la compuerta es que se adapta sola: si el filtro está seguro (S chica), la zona es angosta; si está
+inseguro, por ejemplo después de un rato sin medir, la zona se abre y acepta mediciones más lejanas.</p>
+
+<h2>1.9 Ejemplo completo: Kalman 1D en el HC-SR04</h2>
+<p>Juntando todo para un ultrasónico. El estado es <code>x = [d, ḋ]</code> (distancia y velocidad de acercamiento) y
+el modelo es de <b>velocidad casi constante</b>: «la distancia cambia a la velocidad actual, y la velocidad cambia
+poco».</p>
+<div class="eq">F = | 1  Δt |      H = [ 1  0 ]      R = σ_sensor²      <span class="c">σ_sensor: ruido del HC-SR04 [cm]</span>
+    | 0   1 |
+
+Q = σ_a² · | Δt⁴/4  Δt³/2 |                          <span class="c">σ_a: qué tan brusco puede cambiar</span>
+           | Δt³/2  Δt²   |                          <span class="c">la velocidad [cm/s²]</span></div>
+<p>¿Por qué estimar también la velocidad si el sensor no la mide? Porque así el filtro <b>sabe hacia dónde va</b> la
+distancia y no se atrasa (la mediana sí se atrasa). La velocidad se «deduce» de cómo van cambiando las lecturas:
+F relaciona d con ḋ, y P guarda esa relación. Además:</p>
+<ul class="lista">
+  <li><b>Sin eco</b> (<code>SIN_LECTURA</code>): solo se hace la predicción; el filtro sigue dando una estimación.</li>
+  <li><b>Eco espurio</b>: la compuerta (sección 1.8) lo descarta.</li>
+</ul>
+<figure>
+  <img src="../img/A_kalman_ultrasonico.png" style="width:100%">
+  <figcaption><b>Figura 9.</b> Robot acercándose a una pared a 15 cm/s. El sensor tiene σ = 1.5 cm, 4 % de lecturas sin
+  eco y 4 % de ecos espurios (la mayoría cae fuera de la gráfica, hasta 400 cm). La mediana va <i>atrás</i> de la
+  distancia real; el Kalman no.</figcaption>
+</figure>
+<table class="compacta">
+  <thead><tr><th>Método</th><th style="width:70pt">RMSE</th><th>Comentario</th></tr></thead>
+  <tbody>
+    <tr><td>Lectura cruda</td><td class="num">32 cm</td><td>Por los ecos espurios</td></tr>
+    <tr><td>Mediana móvil de 5 (la que usamos en la P2)</td><td class="num">2.6 cm</td><td>Quita los ecos, pero con retraso</td></tr>
+    <tr><td><b>Kalman <code>[d, v]</code> + compuerta</b></td><td class="num"><b>0.7 cm</b></td><td>Sin retraso, y además estima la velocidad</td></tr>
+  </tbody>
+</table>
+<p>La versión para el UNO ya está en la librería <code>RobotESCOM</code> (<code>RobotKalman1D.h</code>). Como el estado
+tiene solo dos variables, las matrices se escriben a mano (P es simétrica: bastan <code>P00</code>, <code>P01</code> y
+<code>P11</code>) y ocupa 6 <code>float</code> por sensor:</p>
+<div class="lado uno">Arduino UNO · librería RobotESCOM</div>
+<codigo archivo="Librerias/RobotESCOM/src/RobotKalman1D.h" desde="37" hasta="66" lado="uno"></codigo>
+<div class="caja aviso">
+  <span class="t">Después de un giro</span>
+  <p>Al girar 90° la distancia lateral cambia de golpe y el filtro la tomaría como eco espurio. Hay que llamar a
+  <code>reiniciar()</code> después de cada giro, o subir <code>σ_a</code> mientras gira.</p>
+</div>
+<div class="caja clave">
+  <span class="t">Ideas clave del capítulo 1</span>
+  <ul>
+    <li>Kalman = promedio ponderado entre modelo y sensor, con pesos que salen de sus incertidumbres.</li>
+    <li>Guarda una estimación y su incertidumbre P; P crece al predecir y baja al medir.</li>
+    <li>R se mide; Q se ajusta (figura 6). La compuerta protege contra lecturas absurdas.</li>
+    <li>Para modelos curvos (la pose del robot) se usa el EKF, que linealiza con jacobianos.</li>
+  </ul>
+</div>
+
+<!-- ============================== CAP 2 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 2</p>
+<h1>Seguimiento de trayectorias</h1>
+<p class="lead">Cómo se arma un filtro para saber por dónde va el robot (o un objeto en el video), usando lo que ya
+tenemos: movimiento por tiempo y tres ultrasónicos.</p>
+
+<h2>2.1 Dos significados</h2>
+<ul class="lista">
+  <li><b>(a) Estimar la trayectoria de algo</b>: la del propio robot (dónde estoy) o la de un objeto en el video (dónde
+    está la persona o la silla que detectó YOLO).</li>
+  <li><b>(b) Hacer que el robot siga una trayectoria deseada</b>: el controlador (como el PD de seguir pared de la P2)
+    necesita la pose estimada <code>x̂</code> para calcular el error <code>e = x_ref − x̂</code>. Si <code>x̂</code> es
+    mala, el control también lo es, por bueno que sea el controlador.</li>
+</ul>
+<p>En los dos casos el filtro es el mismo; lo que cambia es el modelo. Para la pose del robot, el modelo es la
+cinemática del robot diferencial.</p>
+
+<h2>2.2 El modelo del robot diferencial</h2>
+<p>Nuestro robot es <b>diferencial</b>: no tiene volante, gira haciendo que una rueda vaya más rápido que la otra. Su
+estado es la <b>pose</b> <code>(x, y, θ)</code>: posición en el salón y hacia dónde apunta.</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 270" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2733"/></marker>
+      <marker id="fkb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b6fd8"/></marker></defs>
+    <line x1="30" y1="245" x2="380" y2="245" stroke="#9aa5b4" marker-end="url(#fk)"/>
+    <line x1="30" y1="245" x2="30" y2="20" stroke="#9aa5b4" marker-end="url(#fk)"/>
+    <text x="372" y="238" class="ts">x</text><text x="38" y="28" class="ts">y</text>
+    <line x1="190" y1="140" x2="330" y2="140" stroke="#9aa5b4" stroke-dasharray="3 3"/>
+    <path d="M300,140 A110,110 0 0 0 289.7,93.5" stroke="#1f2733" fill="none"/>
+    <text x="306" y="122" class="tm">θ</text>
+    <g transform="translate(190,145) rotate(-25)">
+      <rect x="-48" y="-40" width="96" height="80" rx="9" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.5"/>
+      <rect x="-26" y="-53" width="52" height="12" rx="3" fill="#1e3a5f"/>
+      <rect x="-26" y="41" width="52" height="12" rx="3" fill="#1e3a5f"/>
+      <rect x="44" y="-10" width="8" height="20" rx="2" fill="#1e3a5f"/>
+      <circle cx="0" cy="0" r="3.5" fill="#1f2733"/>
+      <line x1="0" y1="0" x2="95" y2="0" stroke="#1f2733" stroke-width="2" marker-end="url(#fk)"/>
+      <text x="80" y="-8" class="tb">v</text>
+      <line x1="-14" y1="-64" x2="60" y2="-64" stroke="#3b6fd8" stroke-width="2" marker-end="url(#fkb)"/>
+      <text x="-14" y="-70" class="ts" style="fill:#3b6fd8">v_izq (más rápida)</text>
+      <line x1="-14" y1="64" x2="20" y2="64" stroke="#3b6fd8" stroke-width="2" marker-end="url(#fkb)"/>
+      <text x="-14" y="80" class="ts" style="fill:#3b6fd8">v_der</text>
+      <line x1="-62" y1="-47" x2="-62" y2="47" stroke="#5f6b7a"/>
+      <text x="-76" y="4" class="ts">L</text>
+    </g>
+    <path d="M95,205 A85,85 0 0 1 86,122" stroke="#e8650a" stroke-width="1.8" fill="none" marker-end="url(#fk)"/>
+    <text x="62" y="170" class="tb" style="fill:#e8650a">ω</text>
+    <rect x="400" y="14" width="274" height="242" rx="8" fill="#f7f9fb" stroke="#e3e7ec"/>
+    <text x="414" y="36" class="tb">De las ruedas al robot</text>
+    <text x="414" y="56" class="tm">v = (v_der + v_izq) / 2</text>
+    <text x="414" y="72" class="tm">ω = (v_der − v_izq) / L</text>
+    <text x="414" y="88" class="ts">(aquí v_izq &gt; v_der → ω &lt; 0: gira a la derecha)</text>
+    <text x="414" y="114" class="tb">Sin encoders (como en la P2)</text>
+    <text x="414" y="134" class="tm">v ≈ 45.3 · (PWM − 50) / 70  [cm/s]</text>
+    <text x="414" y="148" class="ts">CM_POR_SEGUNDO a PWM 120 (Config.h)</text>
+    <text x="414" y="166" class="tm">ω ≈ 90° / T_GIRO90_MS</text>
+    <text x="414" y="180" class="ts">al girar sobre su eje (468 ms en la calibración)</text>
+    <text x="414" y="206" class="tb">Predicción del EKF (cada Δt)</text>
+    <text x="414" y="224" class="tm">x += v·Δt·cos θ    y += v·Δt·sin θ</text>
+    <text x="414" y="240" class="tm">θ += ω·Δt</text>
+  </svg>
+  <figcaption><b>Figura 10.</b> Cinemática del robot diferencial. Con encoders, <code>v_izq</code> y <code>v_der</code> se
+  miden; nosotros las <i>suponemos</i> a partir del PWM con la calibración de la práctica B (<code>Config.h</code>). Esa
+  suposición es justamente lo que el filtro va a corregir.</figcaption>
+</figure>
+
+<h2>2.3 Por qué se pierde el rumbo</h2>
+<p>En la práctica B de la P2 el robot avanzaba <b>por tiempo</b> (<code>T_CELDA_MS</code>) y giraba durante
+<code>T_GIRO90_MS</code>. Eso es <i>odometría por tiempo</i> o <i>dead reckoning</i>: calcular dónde estoy sumando mis
+propios movimientos. Su gran problema es que los errores <b>se acumulan</b>, y el peor es el de rumbo: un error chico
+en θ se convierte en un error de posición que crece con cada metro recorrido.</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 175" xmlns="http://www.w3.org/2000/svg">
+    <line x1="40" y1="140" x2="460" y2="140" stroke="#0e8a7c" stroke-width="2"/>
+    <line x1="40" y1="140" x2="456" y2="81.5" stroke="#dc2626" stroke-width="2"/>
+    <line x1="456" y1="81.5" x2="456" y2="140" stroke="#5f6b7a" stroke-dasharray="4 3"/>
+    <path d="M120,140 A80,80 0 0 0 119.2,128.8" stroke="#1f2733" fill="none"/>
+    <text x="126" y="136" class="tm">Δθ</text>
+    <circle cx="40" cy="140" r="5" fill="#1f2733"/>
+    <text x="250" y="158" class="ts" style="fill:#0e8a7c" text-anchor="middle">donde el robot cree que va (d = distancia recorrida)</text>
+    <text x="250" y="96" class="ts" style="fill:#dc2626" text-anchor="middle">donde realmente va</text>
+    <text x="466" y="108" class="tm">e = d · sin Δθ</text>
+    <text x="466" y="124" class="ts">error lateral</text>
+    <text x="520" y="30" class="tb">Ejemplos</text>
+    <text x="520" y="48" class="tm">Δθ=2°: 3.5 cm por metro</text>
+    <text x="520" y="64" class="tm">Δθ=5°: 8.7 cm por metro</text>
+    <text x="520" y="80" class="tm">Δθ=10°: 17 cm por metro</text>
+  </svg>
+  <figcaption><b>Figura 11.</b> Un error de rumbo de solo 5° desvía al robot 26 cm después de 3 m, más que una celda del
+  mapa de la P2 (25 cm). Y el error de rumbo se suma en cada giro: si cada giro de 90° se pasa un 6 % (5.4°), tras 8
+  giros el robot va desviado ~45°.</figcaption>
+</figure>
+
+<h2>2.4 Qué mide un ultrasónico contra una pared</h2>
+<p>Para corregir la pose, el filtro necesita saber qué <i>debería</i> medir cada sensor desde una pose dada. Eso es el
+<b>modelo de medición</b> <code>h(x)</code>. Para el sensor frontal frente a una pared perpendicular al eje x:</p>
+<figure class="svg">
+  <svg viewBox="0 0 700 235" xmlns="http://www.w3.org/2000/svg">
+    <defs><pattern id="rayas" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa5b4" stroke-width="2"/></pattern></defs>
+    <rect x="520" y="14" width="16" height="206" fill="url(#rayas)"/>
+    <line x1="520" y1="14" x2="520" y2="220" stroke="#1f2733" stroke-width="2.5"/>
+    <text x="512" y="232" class="ts" text-anchor="end">pared en x = x_pared</text>
+    <g transform="translate(180,140) rotate(-15)">
+      <rect x="-45" y="-36" width="90" height="72" rx="8" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.5"/>
+      <rect x="-24" y="-47" width="48" height="10" rx="3" fill="#1e3a5f"/>
+      <rect x="-24" y="37" width="48" height="10" rx="3" fill="#1e3a5f"/>
+      <rect x="42" y="-9" width="8" height="18" rx="2" fill="#1e3a5f"/>
+      <path d="M50,0 L330,-37 L330,37 Z" fill="rgba(59,111,216,.08)"/>
+    </g>
+    <line x1="228.3" y1="127.1" x2="520" y2="48.9" stroke="#3b6fd8" stroke-width="2"/>
+    <circle cx="520" cy="48.9" r="4" fill="#3b6fd8"/>
+    <line x1="228.3" y1="127.1" x2="520" y2="127.1" stroke="#5f6b7a" stroke-dasharray="4 3"/>
+    <path d="M288,127.1 A60,60 0 0 0 286.3,111.6" stroke="#1f2733" fill="none"/>
+    <text x="294" y="122" class="tm">θ</text>
+    <text x="300" y="58" class="tb" style="fill:#3b6fd8">h(x) = medición esperada</text>
+    <text x="350" y="143" class="ts">x_pared − x_sensor</text>
+    <text x="60" y="38" class="tb">Modelo de medición</text>
+    <text x="60" y="56" class="tm">h = (x_pared − x_s) / cos θ</text>
+    <text x="560" y="56" class="tb">Jacobiano H</text>
+    <text x="560" y="74" class="ts">Si el robot avanza 1 cm,</text>
+    <text x="560" y="87" class="ts">h baja 1 cm → ∂h/∂x = −1/cos θ</text>
+    <text x="560" y="108" class="ts">Si se mueve de lado,</text>
+    <text x="560" y="121" class="ts">h no cambia → ∂h/∂y = 0</text>
+    <text x="560" y="142" class="ts">Si gira un poco cerca de θ = 0,</text>
+    <text x="560" y="155" class="ts">h casi no cambia → ∂h/∂θ ≈ 0</text>
+    <text x="40" y="212" class="ts">cono del HC-SR04 ≈ 15° (exagerado)</text>
+  </svg>
+  <figcaption><b>Figura 12.</b> El modelo de medición del sensor frontal y su jacobiano. Las derivadas dicen <b>qué
+  componentes de la pose puede corregir</b> esta medición: aquí, casi solo la x.</figcaption>
+</figure>
+<p>En la simulación de la sección 2.7 el jacobiano se calcula <b>numéricamente</b> (moviendo la pose un poquito y viendo
+cuánto cambia h). Así funciona con cualquier pared y cualquier ángulo, sin derivar a mano.</p>
+
+<h2>2.5 Qué corrige cada sensor</h2>
+<p>La figura 12 tiene una consecuencia importante: cada medición reduce la incertidumbre <b>solo en la dirección que
+«ve»</b>. La figura 13 lo muestra con la elipse de incertidumbre de la pose (2σ) calculada con el EKF:</p>
+<figure>
+  <img src="../img/F_elipses_incertidumbre.png" style="width:100%">
+  <figcaption><b>Figura 13.</b> (1) Sin medir, la elipse crece al avanzar, mucho más de lado que hacia adelante: el error
+  de rumbo se convierte en error lateral (figura 11). (2) La pared de enfrente corrige x (σ<sub>x</sub>: 4.8 → 1.8 cm)
+  pero no y. (3) La pared lateral corrige y (8.3 → 1.9 cm) <b>y también el rumbo</b> (6.7° → 3.7°), aunque el sensor no
+  mide ángulos.</figcaption>
+</figure>
+<div class="caja analogia">
+  <span class="t">¿Cómo corrige el rumbo un sensor que no mide ángulos?</span>
+  <p>Por la <b>covarianza</b> (sección 1.2). El EKF «sabe» que el error lateral viene del error de rumbo: si estoy 8 cm
+  corrido a la izquierda, lo más probable es que haya estado girado a la izquierda. Al medir la pared lateral y
+  descubrir el error en y, el término <code>P_yθ</code> de la matriz P propaga la corrección a θ. Esto es algo que un
+  filtro por variable (mediana, promedio) nunca podría hacer.</p>
+</div>
+
+<h2>2.6 Receta general</h2>
+<p class="paso">PASO 1 · ELEGIR EL ESTADO</p>
+<p>Lo que se quiere saber, más lo que ayude a predecirlo: posición, y si importa, velocidad, ángulo o tamaño.</p>
+<p class="paso">PASO 2 · ELEGIR EL MODELO DE MOVIMIENTO</p>
+<ul class="lista">
+  <li><b>Velocidad constante (CV)</b>: <code>p_k = p_k−1 + v·Δt</code>. Típico para objetos en video.</li>
+  <li><b>Aceleración constante (CA)</b>: para objetos que frenan o aceleran.</li>
+  <li><b>Robot diferencial</b> (figura 10): con entrada <code>u = (v, ω)</code>. Como es no lineal, se usa EKF con
+    <code>F = [[1, 0, −vΔt·sinθ], [0, 1, vΔt·cosθ], [0, 0, 1]]</code>.</li>
+</ul>
+<p class="paso">PASO 3 · ELEGIR EL MODELO DE MEDICIÓN h(x) Y SU R</p>
+<ul class="lista">
+  <li>Ultrasónico contra una pared conocida (figura 12).</li>
+  <li>Landmark visto por la cámara (ArUco o una detección): rango <code>r = √(Δx² + Δy²)</code> y ángulo
+    <code>φ = atan2(Δy, Δx) − θ</code>.</li>
+  <li>Detección en imagen: <code>z = [cx, cy]</code> o <code>[cx, cy, w, h]</code> del <i>bounding box</i>.</li>
+</ul>
+<p class="paso">PASO 4 · SINTONIZAR Q Y R</p>
+<p>R se mide con el sensor quieto. Q sale de qué tan repetible es el movimiento (sección 6.6) y se afina como en la
+figura 6.</p>
+<p class="paso">PASO 5 · MANEJAR LOS CASOS REALES</p>
+<p>Mediciones faltantes (solo predecir), <i>outliers</i> (compuerta) y el <b>retraso</b> del video (sección 6.2).</p>
+
+<h2>2.7 EKF de pose en nuestro robot</h2>
+<p>Juntando todo: la odometría por tiempo como <b>predicción</b> y los tres ultrasónicos contra las paredes como
+<b>corrección</b>. En la simulación, el robot da dos vueltas a un rectángulo en un salón de 4 × 3 m, con una caja en
+medio que el EKF <i>no</i> conoce. El robot real avanza 8 % menos y gira 6 % de más de lo que cree:</p>
+<figure>
+  <img src="../img/C_ekf_pose_y_mapa.png" style="width:100%">
+  <figcaption><b>Figura 14.</b> Arriba: trayectorias y error de posición en el tiempo. Abajo: el mapa de ocupación que sale
+  con cada pose (se explica en el capítulo 5).</figcaption>
+</figure>
+<table class="compacta">
+  <thead><tr><th></th><th style="width:130pt">Error final de posición</th><th style="width:120pt">Error final de rumbo</th></tr></thead>
+  <tbody>
+    <tr><td>Odometría por tiempo</td><td class="num">86 cm</td><td class="num">45°</td></tr>
+    <tr><td><b>EKF + 3 ultrasónicos</b></td><td class="num"><b>10 cm</b></td><td class="num"><b>4°</b></td></tr>
+  </tbody>
+</table>
+<p>Observa en la gráfica de error que el del EKF se mantiene acotado y que su línea punteada (2σ, lo que el propio
+filtro <i>cree</i> que se equivoca) acompaña al error real: el filtro no solo acierta, también sabe cuánto confiar en sí
+mismo. La compuerta descartó 38 lecturas que venían de la caja, así que el obstáculo desconocido no «empujó» la pose. El
+núcleo del EKF de la simulación:</p>
+<div class="lado pc">PC · Python · simulación</div>
+<codigo archivo="P3/Practicas/P1_Kalman_Mapeo/kalman_demos.py" desde="344" hasta="376" lado="pc"></codigo>
+
+<h2>2.8 La trayectoria de un objeto en video</h2>
+<p>El mismo filtro sirve para seguir objetos en la imagen. El ESP32-CAM entrega ~10–15 fps, y YOLO a veces no detecta,
+detecta con varios píxeles de jitter o pierde el objeto cuando algo lo tapa. Un Kalman de velocidad constante sobre el
+centro del <i>bounding box</i>:</p>
+<ul class="lista">
+  <li><b>suaviza</b> el jitter: en la simulación bajó el error de 7.3 px a 4.9 px;</li>
+  <li><b>sigue dando posición</b> cuando no hay detección, por predicción (puntos rojos de la figura 15);</li>
+  <li><b>predice</b> dónde buscar en el siguiente frame, lo que sirve para saber qué detección corresponde a qué objeto
+    (sección 4.2).</li>
+</ul>
+<figure>
+  <img src="../img/B_kalman_video.png" style="width:100%">
+  <figcaption><b>Figura 15.</b> Objeto moviéndose en una imagen de 640 × 480 a 12 fps, con 15 % de frames sin detección
+  y una oclusión de 1 s (franja roja). Durante la oclusión el error crece hasta ~77 px, porque el modelo CV extrapola en
+  línea recta y el objeto iba en curva: por eso las pistas se dan de baja si pasan muchos frames sin detección.</figcaption>
+</figure>
+<div class="caja clave">
+  <span class="t">Ideas clave del capítulo 2</span>
+  <ul>
+    <li>Sin encoders, la odometría por tiempo es una <b>predicción</b> razonable a corto plazo pero se pierde, sobre todo
+      por el rumbo.</li>
+    <li>Cada sensor corrige solo lo que «ve» (su jacobiano); la covarianza reparte la corrección a lo demás.</li>
+    <li>Con el EKF, el error deja de crecer: 86 cm → 10 cm en la simulación.</li>
+    <li>En video, el mismo filtro suaviza detecciones y cubre los frames en que YOLO falla.</li>
+  </ul>
+</div>
+
+<!-- ============================== CAP 3 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 3</p>
+<h1>Relevancia en robótica móvil</h1>
+<p class="lead">Un robot móvil necesita saber dónde está para hacer casi cualquier cosa, y ningún sensor se lo dice
+bien por sí solo. El filtro de Kalman es la herramienta estándar para <b>fusionar</b> sensores.</p>
+
+<h2>3.1 Ningún sensor basta solo</h2>
+<table>
+  <thead><tr><th style="width:120pt">Sensor</th><th>Bueno para</th><th>Malo para</th></tr></thead>
+  <tbody>
+    <tr><td>Odometría (tiempo o encoders)</td><td>Corto plazo, alta frecuencia, siempre disponible</td><td>El error se acumula sin límite</td></tr>
+    <tr><td>IMU / giroscopio</td><td>Rumbo a corto plazo</td><td>Deriva (<i>bias</i>)</td></tr>
+    <tr><td>Ultrasónico (HC-SR04)</td><td>Distancia absoluta a superficies planas; barato</td><td>Cono ancho (~15°), rebotes en ángulo, ecos cruzados, depende de la temperatura</td></tr>
+    <tr><td>Cámara</td><td>Mucha información: qué objeto es, landmarks</td><td>No mide distancia directamente (monocular); le afectan la luz y la latencia</td></tr>
+    <tr><td>GPS (exteriores)</td><td>Posición absoluta</td><td>±2–5 m; en interiores no sirve</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 Fusión: lo mejor de cada sensor</h2>
+<p>La clave es que los sensores fallan de formas <b>complementarias</b>. La odometría es suave y precisa en lo inmediato
+pero se va alejando; el ultrasónico es ruidoso en cada lectura pero no se aleja con el tiempo, porque mide contra algo
+fijo. El filtro toma lo bueno de cada uno:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+    <line x1="60" y1="175" x2="640" y2="175" stroke="#9aa5b4"/>
+    <line x1="60" y1="175" x2="60" y2="15" stroke="#9aa5b4"/>
+    <text x="640" y="190" class="ts" text-anchor="end">tiempo</text>
+    <text x="54" y="20" class="ts" text-anchor="end">error</text>
+    <path d="M60,170 L640,30" stroke="#e8890c" stroke-width="2.2" fill="none"/>
+    <text x="330" y="52" class="tb" style="fill:#c2650a">odometría: deriva sin límite</text>
+    <polyline points="60,118 80,131 100,112 120,127 140,104 160,122 180,115 200,133 220,110 240,125 260,106 280,129 300,117 320,135 340,108 360,124 380,113 400,130 420,105 440,121 460,116 480,134 500,109 520,126 540,114 560,131 580,107 600,123 620,118 640,129" stroke="#3b6fd8" stroke-width="1.6" fill="none"/>
+    <text x="470" y="98" class="tb" style="fill:#3b6fd8">ultrasónico: ruidoso pero no deriva</text>
+    <polyline points="60,166 100,163 140,165 180,161 220,164 260,162 300,165 340,161 380,163 420,160 460,164 500,162 540,165 580,161 620,163 640,162" stroke="#1f9d55" stroke-width="2.6" fill="none"/>
+    <text x="470" y="152" class="tb" style="fill:#1f9d55">Kalman: poco ruido y sin deriva</text>
+  </svg>
+  <figcaption><b>Figura 16.</b> Esquema de la fusión complementaria. Es lo que pasó en la simulación de la figura 14:
+  odometría sola, 86 cm de error; fusionada con los ultrasónicos, 10 cm.</figcaption>
+</figure>
+
+<h2>3.3 Dónde se usa</h2>
+<ul class="lista">
+  <li><b>Localización</b>: odometría + IMU + sensores externos. En ROS, el paquete <code>robot_localization</code> es
+    un EKF/UKF para eso, y es de lo primero que se configura en un robot nuevo.</li>
+  <li><b>SLAM</b>: EKF-SLAM, FastSLAM (que usa un EKF por landmark) y los sistemas visual-inerciales (MSCKF, VINS).</li>
+  <li><b>Navegación y control</b>: el controlador (PID, <i>pure pursuit</i>, MPC) trabaja sobre la pose estimada.</li>
+  <li><b>Seguimiento de objetos y personas</b>: evasión de obstáculos que se mueven, robots que siguen a alguien.</li>
+  <li><b>Vehículos autónomos y drones</b>: navegación inercial y fusión de radar, lidar y cámara. Ya en el programa
+    Apollo se usó para estimar la trayectoria de la nave.</li>
+</ul>
+<p>Además da cosas que un filtro de mediana o promedio no:</p>
+<ol style="padding-left:16pt; margin:2pt 0 8pt">
+  <li><b>Incertidumbre explícita (P).</b> El robot sabe cuándo <i>no</i> sabe dónde está. Ejemplo: con P grande, no
+    marcar celdas del mapa con mucha confianza, o detenerse a medir antes de seguir.</li>
+  <li><b>Sensores a distintas frecuencias</b>: predice a 10 Hz y corrige cuando llega cada sensor, en el orden que
+    lleguen. También maneja <b>mediciones faltantes</b>.</li>
+  <li><b>Corrección cruzada</b> gracias a la covarianza (sección 2.5): medir una cosa corrige otra relacionada.</li>
+  <li><b>Detección de fallas</b>: si la innovación normalizada <code>y²/S</code> es grande muchas veces seguidas, un
+    sensor está fallando o el modelo está mal.</li>
+  <li><b>Costo bajo</b>: un 1D corre en el UNO; un EKF de 3 estados sobra en la PC.</li>
+</ol>
+
+<h2>3.4 Limitaciones</h2>
+<div class="caja aviso">
+  <span class="t">Lo que el filtro NO arregla</span>
+  <ul>
+    <li><b>Errores sistemáticos.</b> Supone ruido de <i>media cero</i>. Un HC-SR04 calibrado a otra temperatura
+      (<code>c ≈ 331.3 + 0.606·T m/s</code>) o un motor siempre más débil no se corrigen: se <b>calibran</b> antes,
+      o se agregan al estado como una variable más (estimar el <i>bias</i>).</li>
+    <li><b>Divergencia del EKF</b> si la linealización es mala (figura 7) o si Q es demasiado chica: el filtro se vuelve
+      «terco» e ignora al sensor.</li>
+    <li><b>Una sola hipótesis.</b> Para ambigüedades del tipo «¿estoy en esta esquina o en la de enfrente?» se
+      necesita un filtro de partículas.</li>
+    <li><b>Necesita un modelo.</b> Si el modelo está mal (por ejemplo, olvidar que el robot está girando), el filtro
+      combina bien información equivocada.</li>
+  </ul>
+</div>
+<div class="caja clave">
+  <span class="t">Ideas clave del capítulo 3</span>
+  <ul>
+    <li>Los sensores de un robot fallan de formas complementarias; Kalman los fusiona.</li>
+    <li>Es la base de la localización, el SLAM, la navegación y el seguimiento de objetos.</li>
+    <li>Sus límites: errores sistemáticos, linealización y una sola hipótesis.</li>
+  </ul>
+</div>
+
+<!-- ============================== CAP 4 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 4</p>
+<h1>Kalman e inteligencia artificial</h1>
+<p class="lead">No compiten, se complementan. La IA es buena para <b>interpretar</b> datos complejos, como imágenes.
+Kalman es bueno para <b>razonar en el tiempo con incertidumbre</b>, con un modelo físico.</p>
+
+<h2>4.1 La red percibe, Kalman recuerda</h2>
+<p>Una red como YOLO procesa <b>cada frame por separado</b>: no sabe que la silla del frame 41 es la misma del frame 40,
+ni hacia dónde se mueve, ni qué hacer si en el frame 42 no la detecta. Kalman le agrega justo eso: <b>memoria y
+continuidad</b>. Esta es la combinación más útil para la práctica y se usa así:</p>
+<table>
+  <thead><tr><th style="width:130pt">La IA aporta…</th><th>…y Kalman la usa como</th><th>Ejemplo</th></tr></thead>
+  <tbody>
+    <tr><td>Detecciones (YOLO)</td><td>Medición <code>z = [cx, cy, w, h]</code> de cada objeto</td><td>Tracking de personas y sillas (sección 4.2)</td></tr>
+    <tr><td>Profundidad monocular (MiDaS, Depth Anything)</td><td>Medición de distancia, fusionada con el ultrasónico frontal (que da la escala real)</td><td>Distancia a la pared en toda la imagen, no solo al frente</td></tr>
+    <tr><td>Distancia por tamaño del <i>bounding box</i></td><td>Medición rango-ángulo de un landmark: <code>Z ≈ f · H_real / h_bbox</code></td><td>Una puerta o pizarrón de tamaño conocido</td></tr>
+    <tr><td>Segmentación de piso (YOLO-seg)</td><td>Celdas <i>libres</i> para el mapa</td><td>Zonas transitables vistas por la cámara</td></tr>
+  </tbody>
+</table>
+
+<h2>4.2 Tracking-by-detection paso a paso</h2>
+<p>Así funcionan <b>SORT</b> (Bewley et al., 2016) y sus sucesores. Cada objeto seguido es una «pista» con su propio
+filtro de Kalman:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="fs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker></defs>
+    <rect x="4" y="30" width="110" height="56" rx="8" fill="#fdf0e6" stroke="#e8650a" stroke-width="1.5"/>
+    <text x="59" y="54" class="tb" text-anchor="middle">Frame</text><text x="59" y="70" class="ts" text-anchor="middle">ESP32-CAM</text>
+    <rect x="140" y="30" width="118" height="56" rx="8" fill="#f4f0fe" stroke="#8b5cf6" stroke-width="1.5"/>
+    <text x="199" y="54" class="tb" text-anchor="middle">YOLO</text><text x="199" y="70" class="ts" text-anchor="middle">cajas detectadas</text>
+    <rect x="284" y="30" width="128" height="56" rx="8" fill="#fff" stroke="#5f6b7a" stroke-width="1.5"/>
+    <text x="348" y="54" class="tb" text-anchor="middle">Asociar</text><text x="348" y="70" class="ts" text-anchor="middle">IoU + húngaro</text>
+    <rect x="438" y="30" width="110" height="56" rx="8" fill="#ecf8f1" stroke="#1f9d55" stroke-width="1.5"/>
+    <text x="493" y="54" class="tb" text-anchor="middle">Corregir</text><text x="493" y="70" class="ts" text-anchor="middle">Kalman de cada pista</text>
+    <rect x="572" y="30" width="104" height="56" rx="8" fill="#eaf1fe" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="624" y="50" class="tb" text-anchor="middle">Pistas</text><text x="624" y="65" class="ts" text-anchor="middle">id, posición,</text><text x="624" y="77" class="ts" text-anchor="middle">velocidad</text>
+    <path d="M114,58 L138,58" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#fs)"/>
+    <path d="M258,58 L282,58" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#fs)"/>
+    <path d="M412,58 L436,58" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#fs)"/>
+    <path d="M548,58 L570,58" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#fs)"/>
+    <rect x="404" y="128" width="200" height="46" rx="8" fill="#fff7e8" stroke="#e8890c" stroke-width="1.5"/>
+    <text x="504" y="148" class="tb" text-anchor="middle">Predecir (Kalman)</text><text x="504" y="164" class="ts" text-anchor="middle">dónde debería estar cada pista</text>
+    <path d="M624,86 L624,151 L606,151" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fs)"/>
+    <path d="M404,151 L348,151 L348,88" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fs)"/>
+    <text x="356" y="120" class="ts">cajas esperadas</text>
+    <text x="10" y="128" class="tb">Casos especiales</text>
+    <text x="10" y="146" class="ts">• Detección sin pista → pista nueva</text>
+    <text x="10" y="161" class="ts">• Pista sin detección → solo predecir</text>
+    <text x="10" y="176" class="ts">• Muchos frames sin detección → borrar pista</text>
+    <text x="10" y="200" class="ts">IoU: área en común / área total de dos cajas (0 a 1).</text>
+    <text x="10" y="215" class="ts">Húngaro: empareja minimizando el costo total.</text>
+  </svg>
+  <figcaption><b>Figura 17.</b> El ciclo de un <i>tracker</i> tipo SORT. La parte morada es la IA; la naranja y la verde,
+  el filtro de Kalman. Sin la predicción, la asociación tendría que adivinar qué caja es qué objeto.</figcaption>
+</figure>
+<ul class="lista">
+  <li><b>SORT</b>: Kalman CV con estado <code>[u, v, s, r, u̇, v̇, ṡ]</code> (centro, área, proporción) y asociación por
+    IoU.</li>
+  <li><b>DeepSORT</b> (Wojke et al., 2017): agrega un vector de apariencia, calculado por otra red, para no confundir
+    objetos que se cruzan.</li>
+  <li><b>ByteTrack</b> (2022) y <b>OC-SORT</b> (2023): también con Kalman, aprovechan las detecciones de baja confianza.
+    Ultralytics ya los trae: <code>model.track(tracker="bytetrack.yaml")</code> es YOLO + Kalman en una línea.</li>
+</ul>
+
+<h2>4.3 Otras formas de combinarlos</h2>
+<h3>Kalman para estabilizar (o abaratar) la IA</h3>
+<ul class="lista">
+  <li>Suavizar las salidas de la red: cajas que «tiemblan», clases que parpadean.</li>
+  <li><b>Saltarse frames</b>: correr YOLO cada 3 frames y que Kalman prediga los otros 2, si la PC va justa.</li>
+  <li><b>Compensar la latencia</b> del stream WiFi (sección 6.2).</li>
+</ul>
+<h3>IA para mejorar al Kalman</h3>
+<ul class="lista">
+  <li><b>Aprender Q y R</b> a partir de datos, o hacerlas adaptativas. Ejemplo: subir R del ultrasónico cuando la cámara
+    ve que la pared está en ángulo.</li>
+  <li><b>KalmanNet</b> (Revach et al., 2022): una red recurrente aprende la <i>ganancia</i> K cuando el ruido no se
+    conoce bien, pero se conserva la estructura de predicción y corrección.</li>
+  <li><b>Filtros diferenciables</b> (Backprop KF, Haarnoja et al., 2016): se entrena la red de percepción <i>junto</i>
+    con el filtro.</li>
+  <li><b>Odometría visual aprendida</b>: una red estima el movimiento entre frames y ese movimiento entra como
+    <code>u</code> del EKF, en lugar del «por tiempo».</li>
+</ul>
+<h3>IA para decidir con lo que estima Kalman</h3>
+<ul class="lista">
+  <li>Exploración por <b>fronteras</b> (ir al borde entre lo conocido y lo desconocido) y planificación con A* sobre el
+    mapa.</li>
+  <li><b>Aprendizaje por refuerzo</b>, con la pose y el mapa estimados como observación.</li>
+  <li><b>Mapas semánticos</b>: cada celda guarda <i>qué</i> hay (mesa, silla, persona) según YOLO. Los objetos que se
+    mueven, como las personas seguidas con Kalman, <b>no</b> se agregan al mapa de ocupación.</li>
+</ul>
+
+<h2>4.4 ¿Por qué no solo IA?</h2>
+<p>Una red recurrente (LSTM) puede aprender a filtrar, pero necesita muchos datos etiquetados, no da una incertidumbre
+calibrada y se puede comportar raro fuera de lo que vio en el entrenamiento. Kalman es interpretable, no necesita
+entrenamiento, corre en un microcontrolador y tiene garantías si el modelo es razonable.</p>
+<div class="caja clave">
+  <span class="t">Ideas clave del capítulo 4</span>
+  <ul>
+    <li>La red <b>percibe</b> (qué hay y dónde, en cada frame); Kalman da la <b>continuidad temporal</b> (cómo se mueve,
+      qué tan seguro estoy, qué pasa cuando no veo).</li>
+    <li>Las salidas de la IA entran al filtro como <b>mediciones</b>, cada una con su R.</li>
+    <li>Para la práctica, YOLO + ByteTrack ya es «IA + Kalman» listo para usar.</li>
+  </ul>
+</div>
+
+<!-- ============================== CAP 5 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 5</p>
+<h1>Hacer mapas con Kalman</h1>
+<p class="lead">Para hacer un mapa se necesitan dos cosas: <b>dónde está el robot</b> y <b>qué ve desde ahí</b>. Kalman
+resuelve la primera; la rejilla de ocupación, la segunda.</p>
+
+<h2>5.1 Por qué la pose importa</h2>
+<p>Cada lectura del ultrasónico dice «hay algo a d cm <i>de mí</i>». Para ponerlo en el mapa hay que convertirlo a
+coordenadas del salón con la pose: <code>(x + d·cos θ, y + d·sin θ)</code>. Si la pose está mal, el mismo objeto
+aparece en varios lugares y el mapa sale «embarrado». En la figura 14 (abajo) se ve: con la pose de odometría la caja
+sale corrida y deformada; con la pose del EKF sale en su lugar.</p>
+
+<h2>5.2 La rejilla de ocupación</h2>
+<p>Es la forma más común de mapa para robots con sonares (Moravec y Elfes, 1985). El salón se divide en celdas y cada
+celda guarda la <b>probabilidad de estar ocupada</b>. Al principio todas valen 0.5 (no sé). Cada lectura del
+ultrasónico aporta evidencia sobre <b>muchas</b> celdas, no solo una:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg">
+    <rejilla celda="22" x0="70" y0="10" cols="15" filas="9" sx="48" medio_angulo="12" celdas_eco="10"/>
+    <rect x="16" y="94" width="30" height="30" rx="5" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.5"/>
+    <rect x="44" y="104" width="6" height="10" rx="1" fill="#1e3a5f"/>
+    <rect x="428" y="24" width="16" height="16" fill="#cdeedb" stroke="#d9dee5"/><text x="452" y="36" class="t">libre: el sonido pasó por aquí</text>
+    <rect x="428" y="54" width="16" height="16" fill="#2f3a48"/><text x="452" y="66" class="t">ocupada: de aquí volvió el eco</text>
+    <rect x="428" y="84" width="16" height="16" fill="#f2f4f7" stroke="#d9dee5"/><text x="452" y="96" class="t">desconocida: no hay información</text>
+    <path d="M428,122 L444,116 L444,128 Z" fill="rgba(59,111,216,.15)" stroke="#3b6fd8"/><text x="452" y="126" class="t">cono del sensor</text>
+    <text x="428" y="160" class="ts">El eco no dice en qué punto del arco</text>
+    <text x="428" y="173" class="ts">está el objeto: todo el arco recibe</text>
+    <text x="428" y="186" class="ts">un poco de evidencia de «ocupado».</text>
+  </svg>
+  <figcaption><b>Figura 18.</b> El modelo inverso del sensor: una sola lectura marca como libres las celdas dentro del
+  cono antes del eco, como ocupadas las del arco a la distancia medida, y no dice nada de las que están detrás o fuera
+  del cono. (Cono exagerado para que se vea; el del HC-SR04 es de ~15°.)</figcaption>
+</figure>
+<p>Si la incidencia sobre una pared es muy oblicua (más de ~30–40°), el eco rebota hacia otro lado y el sensor no la
+ve: por eso las esquinas y las paredes vistas «de lado» tardan más en aparecer en el mapa.</p>
+
+<h2>5.3 Log-odds: sumar evidencia</h2>
+<p>¿Cómo se combinan muchas lecturas sobre la misma celda? Con la regla de Bayes, que multiplica probabilidades. Para no
+multiplicar (lento e inestable), se guarda el logaritmo de las «momios» (<i>log-odds</i>), y así <b>cada lectura solo
+suma o resta</b>:</p>
+<div class="eq">l = log( p / (1 − p) )                   <span class="c">← lo que guarda cada celda</span>
+l ← l + l_sensor                          <span class="c">← l_sensor &gt; 0 si «ocupada», &lt; 0 si «libre»</span>
+p = 1 − 1 / (1 + eˡ)                      <span class="c">← para dibujar el mapa</span></div>
+<table class="compacta">
+  <thead><tr><th>Lecturas sobre una celda</th><th style="width:70pt">l</th><th style="width:70pt">p (ocupada)</th></tr></thead>
+  <tbody>
+    <tr><td>Ninguna</td><td class="num">0</td><td class="num">0.50</td></tr>
+    <tr><td>1 eco (+0.9)</td><td class="num">0.9</td><td class="num">0.71</td></tr>
+    <tr><td>3 ecos</td><td class="num">2.7</td><td class="num">0.94</td></tr>
+    <tr><td>3 ecos y luego 1 vez «libre» (−0.4)</td><td class="num">2.3</td><td class="num">0.91</td></tr>
+    <tr><td>5 veces «libre»</td><td class="num">−2.0</td><td class="num">0.12</td></tr>
+  </tbody>
+</table>
+<p>Se limita <code>l</code> a un rango (por ejemplo ±5) para que el mapa pueda cambiar si algo se mueve: una celda muy
+segura de estar ocupada no debe necesitar 100 lecturas para volverse libre.</p>
+<div class="caja bien">
+  <span class="t">Ya lo teníamos</span>
+  <p>El mapa de la práctica B de la P2 (−1 libre, +3 ocupada, límite ±10) <b>ya era una rejilla de log-odds</b> con
+  valores enteros. Lo nuevo es que la pose venga del EKF y que se use el cono en lugar de un solo rayo.</p>
+</div>
+
+<h2>5.4 Pose filtrada + rejilla (la forma recomendada)</h2>
+<p>Juntando: un <b>EKF de pose</b> (sección 2.7) da <code>(x, y, θ)</code>, y con esa pose cada lectura actualiza la
+rejilla. Es lo que generó los mapas de la figura 14:</p>
+<div class="lado pc">PC · Python · simulación</div>
+<codigo archivo="P3/Practicas/P1_Kalman_Mapeo/kalman_demos.py" desde="296" hasta="318" lado="pc"></codigo>
+<p>Mejora opcional: pesar la actualización por la incertidumbre de la pose. Si P es grande, se suma menos, porque no
+estamos seguros de <i>dónde</i> poner la evidencia. Esta forma <b>no es SLAM completo</b> (el mapa no corrige la pose),
+pero en un salón rectangular las paredes son fáciles de usar como referencia y funciona muy bien.</p>
+
+<h2>5.5 EKF-SLAM: el mapa dentro del filtro</h2>
+<p>SLAM (<i>Simultaneous Localization And Mapping</i>) resuelve el problema del huevo y la gallina: para hacer el mapa
+necesito saber dónde estoy, y para saber dónde estoy necesito el mapa. EKF-SLAM lo resuelve <b>metiendo el mapa en el
+estado</b>, como una lista de landmarks (puntos fáciles de reconocer, como marcadores ArUco):</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg">
+    <g transform="translate(40,20)">
+      <rect x="0" y="0" width="78" height="78" fill="#fff7e8" stroke="#e8890c"/>
+      <rect x="78" y="0" width="104" height="78" fill="#f4f0fe" stroke="#8b5cf6"/>
+      <rect x="0" y="78" width="78" height="104" fill="#f4f0fe" stroke="#8b5cf6"/>
+      <rect x="78" y="78" width="52" height="52" fill="#eef4fe" stroke="#3b6fd8"/>
+      <rect x="130" y="130" width="52" height="52" fill="#eef4fe" stroke="#3b6fd8"/>
+      <rect x="130" y="78" width="52" height="52" fill="#f7f9fb" stroke="#d9dee5"/>
+      <rect x="78" y="130" width="52" height="52" fill="#f7f9fb" stroke="#d9dee5"/>
+      <text x="39" y="44" class="tm" text-anchor="middle">P_rr</text>
+      <text x="130" y="44" class="tm" text-anchor="middle">P_rm</text>
+      <text x="39" y="134" class="tm" text-anchor="middle">P_mr</text>
+      <text x="104" y="108" class="tm" text-anchor="middle">P_11</text>
+      <text x="156" y="160" class="tm" text-anchor="middle">P_22</text>
+      <text x="156" y="108" class="tm" text-anchor="middle">P_12</text>
+      <text x="104" y="160" class="tm" text-anchor="middle">P_21</text>
+      <text x="91" y="196" class="ts" text-anchor="middle">matriz P (3+2N) × (3+2N)</text>
+    </g>
+    <g class="tm">
+      <text x="250" y="34">x_r</text><text x="250" y="56">y_r</text><text x="250" y="78">θ_r</text>
+      <text x="250" y="108">m1_x</text><text x="250" y="130">m1_y</text><text x="250" y="160">m2_x</text><text x="250" y="182">m2_y</text>
+    </g>
+    <path d="M244,20 L238,20 L238,190 L244,190" stroke="#1f2733" fill="none"/>
+    <path d="M290,20 L296,20 L296,190 L290,190" stroke="#1f2733" fill="none"/>
+    <text x="268" y="206" class="ts" text-anchor="middle">estado x</text>
+    <text x="320" y="40" class="tb" style="fill:#c2650a">P_rr: incertidumbre del robot</text>
+    <text x="320" y="56" class="ts">igual que en el EKF de pose</text>
+    <text x="320" y="84" class="tb" style="fill:#3b6fd8">P_11, P_22: incertidumbre de cada landmark</text>
+    <text x="320" y="100" class="ts">dónde creo que está cada marcador</text>
+    <text x="320" y="128" class="tb" style="fill:#8b5cf6">P_rm: correlación robot–landmark</text>
+    <text x="320" y="144" class="ts">«si el robot estaba 5 cm corrido cuando vio el marcador,</text>
+    <text x="320" y="157" class="ts">el marcador también quedó 5 cm corrido en el mapa».</text>
+    <text x="320" y="176" class="ts">Esta parte es la que permite corregir robot y mapa a la vez.</text>
+  </svg>
+  <figcaption><b>Figura 19.</b> El estado y la covarianza en EKF-SLAM con dos landmarks. Los bloques fuera de la diagonal
+  (morados y grises) son la «memoria» de qué errores están relacionados.</figcaption>
+</figure>
+<ul class="lista">
+  <li><b>Predicción</b>: solo se mueve la parte del robot (los landmarks no se mueven), pero P_rm cambia.</li>
+  <li><b>Landmark nuevo</b>: se agrega al estado en <code>mx = x_r + r·cos(φ+θ_r)</code>,
+    <code>my = y_r + r·sin(φ+θ_r)</code>, con la incertidumbre del robot más la de la medición.</li>
+  <li><b>Landmark ya conocido</b>: se corrige con el modelo rango-ángulo:</li>
+</ul>
+<div class="eq">Δx = m<sub>jx</sub> − x<sub>r</sub>    Δy = m<sub>jy</sub> − y<sub>r</sub>    q = Δx² + Δy²
+h  = [ √q ,  atan2(Δy, Δx) − θ<sub>r</sub> ]
+
+H =  [ −Δx/√q   −Δy/√q    0  |   Δx/√q    Δy/√q ]    <span class="c">columnas del robot | del landmark j</span>
+     [  Δy/q    −Δx/q    −1  |  −Δy/q     Δx/q  ]</div>
+<p>La magia está en el <b>cierre de lazo</b>: al volver a ver un landmark de hace mucho, la corrección se propaga por
+las correlaciones a <b>todo</b> el mapa:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 235" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <text x="165" y="16" class="tb" text-anchor="middle">Antes: la incertidumbre se acumula</text>
+      <path d="M60,195 L260,195 L260,55 L60,55 L60,150" stroke="#9aa5b4" stroke-width="1.5" fill="none" stroke-dasharray="5 3"/>
+      <ellipse cx="110" cy="212" rx="6" ry="5" fill="none" stroke="#3b6fd8" stroke-width="1.5"/><circle cx="110" cy="212" r="2.5" fill="#3b6fd8"/><text x="120" y="216" class="ts">L1</text>
+      <ellipse cx="285" cy="150" rx="10" ry="9" fill="none" stroke="#3b6fd8" stroke-width="1.5"/><circle cx="285" cy="150" r="2.5" fill="#3b6fd8"/><text x="298" y="154" class="ts">L2</text>
+      <ellipse cx="220" cy="34" rx="15" ry="12" fill="none" stroke="#3b6fd8" stroke-width="1.5"/><circle cx="220" cy="34" r="2.5" fill="#3b6fd8"/><text x="240" y="30" class="ts">L3</text>
+      <ellipse cx="36" cy="95" rx="19" ry="17" fill="none" stroke="#3b6fd8" stroke-width="1.5"/><circle cx="36" cy="95" r="2.5" fill="#3b6fd8"/><text x="18" y="124" class="ts">L4</text>
+      <ellipse cx="60" cy="150" rx="24" ry="20" fill="rgba(232,137,12,.12)" stroke="#e8890c" stroke-width="1.8"/>
+      <rect x="53" y="143" width="14" height="14" rx="3" fill="#0e8a7c"/>
+      <text x="92" y="148" class="ts" style="fill:#c2650a">robot: muy inseguro</text>
+      <circle cx="60" cy="195" r="3" fill="#1f2733"/><text x="20" y="190" class="ts">inicio</text>
+    </g>
+    <line x1="335" y1="10" x2="335" y2="228" stroke="#e3e7ec"/>
+    <g transform="translate(345,0)">
+      <text x="165" y="16" class="tb" text-anchor="middle">Después: vuelve a ver L1</text>
+      <path d="M60,195 L260,195 L260,55 L60,55 L60,150" stroke="#9aa5b4" stroke-width="1.5" fill="none" stroke-dasharray="5 3"/>
+      <line x1="60" y1="150" x2="110" y2="212" stroke="#1f9d55" stroke-width="1.8"/>
+      <text x="92" y="182" class="ts" style="fill:#1f9d55">lo reconoce</text>
+      <ellipse cx="110" cy="212" rx="5" ry="4" fill="none" stroke="#1f9d55" stroke-width="1.5"/><circle cx="110" cy="212" r="2.5" fill="#1f9d55"/><text x="120" y="216" class="ts">L1</text>
+      <ellipse cx="285" cy="150" rx="6" ry="5" fill="none" stroke="#1f9d55" stroke-width="1.5"/><circle cx="285" cy="150" r="2.5" fill="#1f9d55"/><text x="298" y="154" class="ts">L2</text>
+      <ellipse cx="220" cy="34" rx="7" ry="6" fill="none" stroke="#1f9d55" stroke-width="1.5"/><circle cx="220" cy="34" r="2.5" fill="#1f9d55"/><text x="240" y="30" class="ts">L3</text>
+      <ellipse cx="36" cy="95" rx="8" ry="7" fill="none" stroke="#1f9d55" stroke-width="1.5"/><circle cx="36" cy="95" r="2.5" fill="#1f9d55"/><text x="18" y="124" class="ts">L4</text>
+      <ellipse cx="60" cy="150" rx="8" ry="7" fill="rgba(31,157,85,.12)" stroke="#1f9d55" stroke-width="1.8"/>
+      <rect x="53" y="143" width="14" height="14" rx="3" fill="#0e8a7c"/>
+    </g>
+  </svg>
+  <figcaption><b>Figura 20.</b> Cierre de lazo. Cada landmark se vio con el robot más perdido que el anterior. Al
+  reconocer L1, cuya posición se conocía bien, el robot se corrige, y por las correlaciones de P también L4, L3 y L2.</figcaption>
+</figure>
+<p><b>Costo</b>: P crece con el cuadrado del número de landmarks, así que EKF-SLAM sirve para decenas, no miles.
+¿Qué usar como landmarks en el salón?</p>
+<ul class="lista">
+  <li><b>Marcadores ArUco</b> pegados en las paredes: OpenCV los detecta y da distancia y ángulo con la cámara calibrada.
+    No son IA, pero son el landmark más confiable con un ESP32-CAM.</li>
+  <li><b>Objetos fijos detectados por YOLO</b> (pizarrón, puerta, escritorio), con la distancia sacada del tamaño del
+    <i>bounding box</i> o de la profundidad monocular.</li>
+  <li><b>Paredes como líneas</b> <code>(ρ, α)</code>, estimadas con los ultrasónicos laterales cuando el robot va paralelo
+    a una pared.</li>
+</ul>
+
+<h2>5.6 Otras formas</h2>
+<table>
+  <thead><tr><th style="width:120pt">Método</th><th>Idea</th></tr></thead>
+  <tbody>
+    <tr><td><b>FastSLAM</b> (Montemerlo et al., 2002)</td><td>Filtro de partículas para la trayectoria y <b>un EKF de 2×2 por landmark</b> en cada partícula. Escala mejor que EKF-SLAM.</td></tr>
+    <tr><td><b>GraphSLAM</b> (g2o, GTSAM; ORB-SLAM usa <i>bundle adjustment</i>)</td><td>Optimización de grafos en lugar de filtrado. Es lo que usan los sistemas modernos de lidar y cámara.</td></tr>
+    <tr><td><b>Kalman por celda</b></td><td>En mapas de elevación o distancia, cada celda guarda media y varianza y se actualiza con un Kalman 1D: el mismo filtro de la sección 1.3, aplicado a cada celda.</td></tr>
+    <tr><td><b>Visual-inercial</b> (MSCKF, VINS-Mono)</td><td>EKF con cámara + IMU. Es lo que usan los drones y los celulares (ARCore, ARKit).</td></tr>
+  </tbody>
+</table>
+<div class="caja clave">
+  <span class="t">Ideas clave del capítulo 5</span>
+  <ul>
+    <li>Un mapa es tan bueno como la pose con la que se construye: primero Kalman, luego el mapa.</li>
+    <li>La rejilla de ocupación suma evidencia en log-odds; cada lectura marca celdas libres y un arco ocupado.</li>
+    <li>EKF-SLAM mete los landmarks al estado; las correlaciones permiten corregir todo al cerrar un lazo.</li>
+  </ul>
+</div>
+
+<!-- ============================== CAP 6 ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 6</p>
+<h1>De la investigación a la práctica</h1>
+<p class="lead">«Que el robot pueda mapear el salón usando cámara y sensores ultrasónicos, implementando un modelo de IA
+a definir y corrigiendo sus mediciones con el filtro de Kalman, tanto para video como para seguimiento de
+trayectoria.»</p>
+
+<div class="caja aviso">
+  <span class="t">Ajuste con el apunte de la práctica</span>
+  <p>Este capítulo se escribió antes de recibir el apunte (<i>Filtro de Kalman y percepción visual en robótica
+  móvil</i>). El apunte pide un <b>Kalman escalar de persistencia por sensor</b> (A = H = 1, sección 1.3 de esta
+  investigación) y aclara que <b>no se implementa un EKF de pose</b> (p. 44): la deriva se corrige con
+  <b>estaciones de referencia</b> M1–M3. La arquitectura UNO → ESP32 → PC, el uso de YOLO y el mapa de
+  ocupación se mantienen; el EKF de las secciones 2.7 y 5 queda como explicación del concepto.</p>
+</div>
+
+<h2>6.1 Arquitectura propuesta</h2>
+<p>Se apoya en lo que ya funciona de la práctica C de la P2: telemetría por UART al ESP32-CAM y de ahí por WiFi a la PC.</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker></defs>
+    <rect x="6" y="20" width="200" height="200" rx="8" fill="#e8f6f3" stroke="#0e8a7c" stroke-width="1.5"/>
+    <text x="106" y="40" class="tb" text-anchor="middle" style="fill:#0e8a7c">ARDUINO UNO</text>
+    <text x="18" y="64" class="t">• Motores (RobotESCOM)</text>
+    <text x="18" y="82" class="t">• 3 × HC-SR04</text>
+    <text x="18" y="100" class="t">• Mediana → Kalman1D</text>
+    <text x="18" y="118" class="t">  por sensor</text>
+    <text x="18" y="136" class="t">• Movimiento por tiempo</text>
+    <text x="18" y="160" class="ts">Envía: t, d_F, d_I, d_D,</text>
+    <text x="18" y="173" class="ts">v, ω, Δt (comando real)</text>
+    <text x="18" y="196" class="ts">Kalman #1</text>
+    <rect x="252" y="50" width="150" height="140" rx="8" fill="#fdf0e6" stroke="#e8650a" stroke-width="1.5"/>
+    <text x="327" y="70" class="tb" text-anchor="middle" style="fill:#e8650a">ESP32-CAM</text>
+    <text x="264" y="94" class="t">• Video (WebSocket)</text>
+    <text x="264" y="112" class="t">• /telemetry</text>
+    <text x="264" y="130" class="t">• /cmd</text>
+    <text x="264" y="158" class="ts">ya hecho en la</text>
+    <text x="264" y="171" class="ts">práctica C (P2)</text>
+    <rect x="448" y="6" width="226" height="238" rx="8" fill="#eaf1fe" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="561" y="26" class="tb" text-anchor="middle" style="fill:#2563eb">PC · PYTHON</text>
+    <text x="458" y="50" class="t">1. YOLO + ByteTrack</text>
+    <text x="458" y="63" class="ts">    (Kalman en video, #2)</text>
+    <text x="458" y="84" class="t">2. ArUco / distancia por bbox</text>
+    <text x="458" y="97" class="ts">    → landmarks</text>
+    <text x="458" y="118" class="t">3. EKF de pose (#3)</text>
+    <text x="458" y="131" class="ts">    predice con (v, ω); corrige con</text>
+    <text x="458" y="144" class="ts">    ultrasónicos + landmarks</text>
+    <text x="458" y="165" class="t">4. Rejilla log-odds con pose EKF</text>
+    <text x="458" y="186" class="t">5. Capa semántica (YOLO)</text>
+    <text x="458" y="207" class="t">6. Exploración por fronteras</text>
+    <text x="458" y="220" class="ts">    → comandos al robot</text>
+    <path d="M206,100 L250,100" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fa)"/>
+    <path d="M250,150 L208,150" stroke="#5f6b7a" stroke-width="1.5" fill="none" marker-end="url(#fa)"/>
+    <text x="229" y="93" class="ts" text-anchor="middle">UART</text>
+    <text x="229" y="166" class="ts" text-anchor="middle">cmd</text>
+    <path d="M402,100 L446,100" stroke="#7c3aed" stroke-width="1.5" fill="none" marker-end="url(#fa)"/>
+    <path d="M446,150 L404,150" stroke="#7c3aed" stroke-width="1.5" fill="none" marker-end="url(#fa)"/>
+    <text x="425" y="93" class="ts" text-anchor="middle" style="fill:#7c3aed">WiFi</text>
+    <text x="425" y="166" class="ts" text-anchor="middle" style="fill:#7c3aed">cmd</text>
+  </svg>
+  <figcaption><b>Figura 21.</b> Dónde corre cada parte. El UNO (2 KB de RAM) solo filtra cada sensor y mueve los
+  motores. El EKF, el mapa y la IA corren en la PC.</figcaption>
+</figure>
+
+<h2>6.2 Tiempos y latencia</h2>
+<p>Los datos no llegan todos juntos ni al mismo ritmo. Esto es importante porque el filtro debe corregir con cada dato
+<b>en el instante en que se midió</b>, no en el que llegó:</p>
+<figure class="svg">
+  <svg viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e8650a"/></marker></defs>
+    <line x1="150" y1="185" x2="670" y2="185" stroke="#9aa5b4"/>
+    <g class="ts" text-anchor="middle">
+      <text x="150" y="200">0</text><text x="250" y="200">100</text><text x="350" y="200">200</text><text x="450" y="200">300</text><text x="550" y="200">400</text><text x="650" y="200">500 ms</text>
+    </g>
+    <text x="6" y="34" class="t">UNO: ronda F·I·D</text>
+    <g fill="#0e8a7c"><rect x="150" y="24" width="4" height="16"/><rect x="225" y="24" width="4" height="16"/><rect x="300" y="24" width="4" height="16"/><rect x="375" y="24" width="4" height="16"/><rect x="450" y="24" width="4" height="16"/><rect x="525" y="24" width="4" height="16"/><rect x="600" y="24" width="4" height="16"/></g>
+    <text x="6" y="76" class="t">Cámara: captura</text>
+    <g fill="#e8650a"><circle cx="160" cy="70" r="5"/><circle cx="243" cy="70" r="5"/><circle cx="326" cy="70" r="5"/><circle cx="410" cy="70" r="5"/><circle cx="493" cy="70" r="5"/><circle cx="576" cy="70" r="5"/><circle cx="660" cy="70" r="5"/></g>
+    <text x="6" y="116" class="t">PC: frame + YOLO</text>
+    <g fill="none" stroke="#e8650a" stroke-width="1.5"><circle cx="390" cy="110" r="5"/><circle cx="473" cy="110" r="5"/><circle cx="556" cy="110" r="5"/><circle cx="640" cy="110" r="5"/></g>
+    <path d="M163,75 L385,106" stroke="#e8650a" stroke-dasharray="4 3" marker-end="url(#ft)"/>
+    <text x="160" y="132" class="ts" style="fill:#e8650a">~230 ms de retraso: WiFi + decodificar + YOLO</text>
+    <text x="6" y="156" class="t">EKF en la PC</text>
+    <line x1="150" y1="150" x2="670" y2="150" stroke="#8b5cf6" stroke-width="2"/>
+    <g fill="#8b5cf6"><circle cx="200" cy="150" r="2.5"/><circle cx="250" cy="150" r="2.5"/><circle cx="300" cy="150" r="2.5"/><circle cx="350" cy="150" r="2.5"/><circle cx="400" cy="150" r="2.5"/><circle cx="450" cy="150" r="2.5"/><circle cx="500" cy="150" r="2.5"/><circle cx="550" cy="150" r="2.5"/><circle cx="600" cy="150" r="2.5"/><circle cx="650" cy="150" r="2.5"/></g>
+    <text x="410" y="170" class="ts">predice cada 50 ms; corrige cuando llega cada dato</text>
+  </svg>
+  <figcaption><b>Figura 22.</b> Línea de tiempo aproximada (valores a medir). Los ultrasónicos llegan cada ~75 ms con poco
+  retraso; los frames, cada ~83 ms (12 fps) pero ~230 ms tarde. Cuando la PC procesa un frame, el robot ya avanzó ~5 cm.</figcaption>
+</figure>
+<p>Hay dos formas sencillas de manejar el retraso:</p>
+<ul class="lista">
+  <li><b>Marcar el tiempo</b> de cada dato (<code>millis()</code> en el UNO y la hora de captura en el ESP32) y guardar un
+    historial corto de poses del EKF. Al llegar un frame atrasado, se usa la pose <i>de cuando se tomó</i> para ponerlo
+    en el mapa.</li>
+  <li>Para objetos en movimiento, <b>predecir con su Kalman</b> el tiempo de retraso hacia adelante: así se sabe dónde
+    están <i>ahora</i>.</li>
+</ul>
+<div class="caja aviso">
+  <span class="t">No olvidar</span>
+  <p>La telemetría del UNO debe llevar el <b>comando realmente ejecutado</b> <code>(v, ω, Δt)</code>, porque esa es la
+  entrada <code>u</code> del EKF. La librería ya da <code>motores_velIzq()</code> y <code>motores_velDer()</code>; con la
+  figura 10 se convierten a <code>(v, ω)</code>.</p>
+</div>
+
+<h2>6.3 El ciclo principal en la PC</h2>
+<p>En pseudocódigo, todo lo anterior junto queda así:</p>
+<div class="eq">mientras el robot esté encendido:
+    t = ahora()
+    ekf.predecir(v, ω, t − t_anterior)               <span class="c"># con el último comando confirmado por el UNO</span>
+
+    si llegó telemetría del UNO:
+        para cada sensor (F, I, D) con lectura válida:
+            ekf.corregir_ultrasonico(sensor, d)        <span class="c"># la compuerta descarta ecos de obstáculos</span>
+            mapa.actualizar_cono(ekf.pose, sensor, d)  <span class="c"># log-odds, figura 18</span>
+
+    si llegó un frame:
+        detecciones = yolo(frame)
+        pistas = tracker.actualizar(detecciones)       <span class="c"># Kalman en video (ByteTrack), figura 17</span>
+        para cada ArUco visto:
+            ekf.corregir_landmark(id, r, φ)            <span class="c"># rango-ángulo, sección 5.5</span>
+        mapa_semantico.agregar(pistas, ekf.pose_en(t_captura))
+
+    objetivo = frontera_mas_cercana(mapa)
+    enviar_comando(planificar(ekf.pose, objetivo))</div>
+
+<h2>6.4 El modelo de IA «a definir»: opciones</h2>
+<table>
+  <thead><tr><th style="width:110pt">Opción</th><th>Qué aporta al mapa</th><th style="width:52pt">Costo</th><th>Comentario</th></tr></thead>
+  <tbody>
+    <tr><td><b>YOLOv8n / YOLO11n</b> (detección)</td><td>Obstáculos con clase (silla, mesa, persona, mochila)</td><td>Bajo en PC</td><td><b>Ya funciona</b> (P2, <code>Robot_YOLO</code>). Con <code>model.track()</code> el Kalman de video sale casi gratis</td></tr>
+    <tr><td><b>YOLO-seg</b> (segmentación)</td><td>Piso libre vs obstáculo, por pixel</td><td>Medio</td><td>Mejor para marcar celdas <i>libres</i></td></tr>
+    <tr><td><b>Depth Anything V2 Small / MiDaS small</b></td><td>Profundidad por pixel (relativa)</td><td>Medio-alto</td><td>Fusionar con el ultrasónico frontal para tener escala absoluta</td></tr>
+    <tr><td><b>Clasificador de escenas</b></td><td>«Pasillo», «esquina», «puerta»</td><td>Bajo</td><td>Útil si se pide reconocer zonas</td></tr>
+  </tbody>
+</table>
+<div class="caja bien">
+  <span class="t">Propuesta mínima viable</span>
+  <p>YOLO + ByteTrack (Kalman en video) para los objetos, distancia por tamaño del <i>bounding box</i> o con ArUco, y EKF
+  de pose con los ultrasónicos. Depth Anything queda como mejora si sobra tiempo.</p>
+</div>
+
+<h2>6.5 Dónde va cada Kalman</h2>
+<table>
+  <thead><tr><th style="width:16pt">#</th><th>Filtro</th><th>Estado</th><th>Predicción</th><th>Corrección</th><th style="width:34pt">Dónde</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Kalman 1D por ultrasónico</td><td><code>[d, ḋ]</code></td><td>Velocidad constante</td><td>Lectura HC-SR04 + compuerta</td><td><span class="chip uno">UNO</span></td></tr>
+    <tr><td>2</td><td>Kalman por objeto en video</td><td><code>[cx, cy, w, h]</code> + velocidades</td><td>Velocidad constante</td><td><i>Bounding box</i> de YOLO</td><td><span class="chip pc">PC</span></td></tr>
+    <tr><td>3</td><td>EKF de pose</td><td><code>[x, y, θ]</code></td><td>Comandos <code>(v, ω)</code> calibrados (figura 10)</td><td>Ultrasónicos vs paredes; landmarks</td><td><span class="chip pc">PC</span></td></tr>
+    <tr><td>4</td><td>EKF-SLAM (opcional)</td><td>Pose + landmarks ArUco</td><td>Igual que el 3</td><td>Rango-ángulo de cada ArUco</td><td><span class="chip pc">PC</span></td></tr>
+  </tbody>
+</table>
+
+<h2>6.6 Experimentos para sintonizar (antes de la práctica)</h2>
+<p class="paso">1 · R DE CADA HC-SR04</p>
+<p>Robot quieto frente a una pared a 30, 60, 100 y 150 cm, con 100 lecturas cada vez (ejemplo <code>SensoresKalman</code>
+de la librería). La <i>media</i> contra la cinta métrica da el <b>bias</b> (para calibrar) y la <i>varianza</i> da
+<b>R</b>. Repetir con la pared a 0°, 20° y 40° para ver a partir de qué ángulo se pierde el eco.</p>
+<p class="paso">2 · Q DEL MOVIMIENTO</p>
+<p>Avanzar «1 m» por tiempo 10 veces y medir la dispersión con cinta (<code>σ_v</code>). Girar 90° 10 veces y medir el
+ángulo real (<code>σ_θ</code>). Hacerlo con batería llena y con batería baja.</p>
+<p class="paso">3 · CÁMARA</p>
+<p>Calibrar con un tablero de ajedrez (<code>cv2.calibrateCamera</code>) para obtener la focal <code>f</code>, que hace falta
+para la distancia por tamaño y para ArUco. Medir la <b>latencia</b> grabando un cronómetro con la cámara y comparando
+con el cronómetro real.</p>
+<p class="paso">4 · CONSISTENCIA DEL FILTRO</p>
+<p>Guardar la innovación normalizada <code>NIS = y²/S</code>. Si el filtro está bien sintonizado, su promedio anda cerca
+de 1 (para mediciones 1D). Mucho más grande: R o Q muy chicas. Mucho más chico: muy grandes.</p>
+
+<h2>6.7 Hardware recomendado y preguntas para el profesor</h2>
+<ul class="lista">
+  <li>Un <b>giroscopio MPU6050</b> (I²C en A4/A5; verificar que estén libres en el shield) mediría ω directamente. El
+    rumbo es lo que más rápido se pierde sin encoders (figura 11) y es lo que más deforma el mapa.</li>
+  <li><b>Encoders</b> en las ruedas, si el kit lo permite: la predicción dejaría de ser «por tiempo».</li>
+  <li>Pegar <b>4–8 marcadores ArUco</b> en las paredes del salón da landmarks confiables para la cámara.</li>
+</ul>
+<p>Preguntas para aclarar con el profesor:</p>
+<ul class="lista">
+  <li>¿El mapa debe hacerse en tiempo real (robot autónomo), o puede reconstruirse después en la PC con la telemetría
+    guardada?</li>
+  <li>¿El modelo de IA lo elegimos nosotros? ¿Se puede usar uno preentrenado (YOLO), o debe entrenarlo el equipo?</li>
+  <li>«Kalman para video»: ¿se refiere a seguir los objetos detectados o a estimar distancias con la cámara?</li>
+  <li>¿Se permite agregar marcadores (ArUco) al salón o sensores (IMU) al robot?</li>
+</ul>
+
+<!-- ============================== CONCLUSIONES ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 7</p>
+<h1>Conclusiones</h1>
+<ul class="lista">
+  <li>El filtro de Kalman combina un <b>modelo</b> con <b>mediciones</b>, pesándolos por su incertidumbre. Entrega una
+    estimación y, además, <b>cuánto confiar en ella</b>; con dos fuentes independientes, el resultado siempre es más
+    preciso que cada una (figura 3).</li>
+  <li>En nuestro robot, sin encoders, la odometría por tiempo acumula error sin límite, sobre todo por el rumbo (86 cm y
+    45° en la simulación). Un EKF que la corrige con los tres ultrasónicos lo mantiene acotado (10 cm y 4°). Esa es la
+    diferencia entre un mapa útil y uno embarrado.</li>
+  <li>Gracias a la covarianza, una medición corrige también lo que no mide: la pared lateral corrige el rumbo (figura 13).</li>
+  <li>Sobre el HC-SR04, un Kalman <code>[d, v]</code> con compuerta supera a la mediana móvil que usábamos (0.7 cm contra
+    2.6 cm de error), sin retraso y descartando los ecos espurios.</li>
+  <li>Con IA, la combinación natural es que la red <b>detecte</b> (YOLO) y Kalman <b>dé continuidad</b> (SORT /
+    ByteTrack): suaviza, rellena los frames perdidos y compensa la latencia del WiFi.</li>
+  <li>Para mapear, lo más directo es un <b>EKF de pose + rejilla de ocupación en log-odds</b>, que generaliza el mapa de
+    la P2. EKF-SLAM con marcadores ArUco es el siguiente paso si se quiere que el mapa también corrija la pose.</li>
+</ul>
+
+<!-- ============================== GLOSARIO ============================== -->
+<p class="kicker" style="margin-top:22pt">Capítulo 8</p>
+<h1>Glosario</h1>
+<table class="glosario compacta">
+  <tbody>
+    <tr><td>Estado (x)</td><td>Lo que el filtro estima: una distancia, la pose (x, y, θ), la posición de un objeto en la imagen.</td></tr>
+    <tr><td>Covarianza (P)</td><td>Matriz con la incertidumbre de cada variable (diagonal) y qué tanto se relacionan sus errores (fuera de la diagonal).</td></tr>
+    <tr><td>Innovación (y)</td><td>Diferencia entre lo que midió el sensor y lo que se esperaba que midiera. La «sorpresa».</td></tr>
+    <tr><td>Ganancia de Kalman (K)</td><td>Qué fracción de la innovación se usa para corregir. Entre 0 (ignorar al sensor) y 1 (creerle todo).</td></tr>
+    <tr><td>Ruido de proceso (Q)</td><td>Qué tanto puede equivocarse el modelo de movimiento en un paso.</td></tr>
+    <tr><td>Ruido de medición (R)</td><td>Varianza del sensor. Se mide con el sensor quieto.</td></tr>
+    <tr><td>Compuerta / Mahalanobis</td><td>Prueba que descarta mediciones demasiado lejos de lo esperado, medida en desviaciones estándar.</td></tr>
+    <tr><td>Dead reckoning</td><td>Estimar la posición sumando los propios movimientos (odometría). Acumula error.</td></tr>
+    <tr><td>EKF</td><td>Filtro de Kalman extendido: linealiza modelos no lineales con jacobianos.</td></tr>
+    <tr><td>Jacobiano</td><td>Matriz de derivadas parciales: cuánto cambia cada salida si cambia un poco cada entrada.</td></tr>
+    <tr><td>Pose</td><td>Posición y orientación del robot: (x, y, θ).</td></tr>
+    <tr><td>Landmark</td><td>Punto del entorno fácil de reconocer (un marcador ArUco, una puerta) que sirve de referencia.</td></tr>
+    <tr><td>Rejilla de ocupación</td><td>Mapa dividido en celdas, cada una con la probabilidad de estar ocupada.</td></tr>
+    <tr><td>Log-odds</td><td><code>log(p / (1 − p))</code>. Permite combinar evidencia sumando en lugar de multiplicar.</td></tr>
+    <tr><td>SLAM</td><td>Localización y mapeo simultáneos: construir el mapa y ubicarse en él al mismo tiempo.</td></tr>
+    <tr><td>Cierre de lazo</td><td>Reconocer un lugar ya visitado; permite corregir la trayectoria y el mapa acumulados.</td></tr>
+    <tr><td>Tracking-by-detection</td><td>Seguir objetos detectando en cada frame (IA) y uniendo detecciones en el tiempo (Kalman).</td></tr>
+    <tr><td>IoU</td><td><i>Intersection over Union</i>: área común de dos cajas entre el área que cubren juntas.</td></tr>
+    <tr><td>NIS</td><td>Innovación normalizada <code>y²/S</code>; sirve para revisar si Q y R están bien.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================== REFERENCIAS ============================== -->
+<div class="salto"></div>
+<p class="kicker">Capítulo 9</p>
+<h1>Referencias</h1>
+<ol class="ref">
+  <li>R. E. Kalman, «A New Approach to Linear Filtering and Prediction Problems», <i>Journal of Basic Engineering</i>,
+    vol. 82, pp. 35–45, 1960.</li>
+  <li>G. Welch y G. Bishop, <i>An Introduction to the Kalman Filter</i>, TR 95-041, UNC Chapel Hill, 2006.</li>
+  <li>S. Thrun, W. Burgard y D. Fox, <i>Probabilistic Robotics</i>, MIT Press, 2005. Caps. 3 (Kalman, EKF, UKF),
+    7 (localización), 9 (rejillas de ocupación) y 10 (EKF-SLAM).</li>
+  <li>R. Siegwart, I. Nourbakhsh y D. Scaramuzza, <i>Introduction to Autonomous Mobile Robots</i>, 2.ª ed., MIT Press,
+    2011. Cap. 5 (localización).</li>
+  <li>R. Labbe, <i>Kalman and Bayesian Filters in Python</i>, libro abierto con Jupyter y la librería
+    <code>filterpy</code>.</li>
+  <li>A. Elfes, «Using Occupancy Grids for Mobile Robot Perception and Navigation», <i>Computer</i>, vol. 22, n.º 6,
+    1989. H. Moravec y A. Elfes, «High Resolution Maps from Wide Angle Sonar», ICRA, 1985.</li>
+  <li>H. Durrant-Whyte y T. Bailey, «Simultaneous Localization and Mapping: Part I», <i>IEEE Robotics &amp; Automation
+    Magazine</i>, 2006.</li>
+  <li>M. Montemerlo, S. Thrun, D. Koller y B. Wegbreit, «FastSLAM: A Factored Solution to the SLAM Problem», AAAI,
+    2002.</li>
+  <li>A. Bewley et al., «Simple Online and Realtime Tracking», ICIP, 2016. N. Wojke et al., «Simple Online and
+    Realtime Tracking with a Deep Association Metric», ICIP, 2017. Y. Zhang et al., «ByteTrack», ECCV, 2022.</li>
+  <li>G. Revach et al., «KalmanNet: Neural Network Aided Kalman Filtering for Partially Known Dynamics», <i>IEEE
+    Transactions on Signal Processing</i>, 2022. T. Haarnoja et al., «Backprop KF», NeurIPS, 2016.</li>
+  <li>T. Moore y D. Stouch, «A Generalized Extended Kalman Filter Implementation for the Robot Operating System»
+    (<code>robot_localization</code>), 2014.</li>
+</ol>
+
+</body></html>

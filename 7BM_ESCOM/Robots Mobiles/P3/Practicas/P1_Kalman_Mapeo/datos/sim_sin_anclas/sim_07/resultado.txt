@@ -1,0 +1,21 @@
+objetos reales: [{'clase': 'peluche', 'c': 3, 'f': 10}, {'clase': 'botella', 'c': 15, 'f': 4}, {'clase': 'mochila', 'c': 19, 'f': 3}]
+celdas_observadas: 353
+cobertura_pct: 93.6
+falsos_libres: 22
+falsos_ocupados: 36
+contactos: 2
+tiempo_s: 489.2
+deriva_cm: 56.3
+deriva_grados: 12.1
+bloques: 101
+cancelados: 11
+giros: 300
+alineaciones: 23
+objetos_vistos: 23
+anclajes: 0
+anclajes_rechazados: 0
+objetos_encontrados: 3/3
+error_objetos_cm: [0.0, 20.0, 0.0]
+objetos_falsos: 0
+duplicados: 1
+error_tras_anclar_cm: []

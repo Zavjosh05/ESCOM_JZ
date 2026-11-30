@@ -1,0 +1,62 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "peluche",
+    "c": 3,
+    "f": 10,
+    "conf_modelo": 0.89,
+    "n_obs": 6,
+    "seq": 18,
+    "pose": [
+      3,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "botella",
+    "c": 15,
+    "f": 3,
+    "conf_modelo": 0.93,
+    "n_obs": 2,
+    "seq": 927,
+    "pose": [
+      8,
+      1,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "mochila",
+    "c": 19,
+    "f": 3,
+    "conf_modelo": 0.85,
+    "n_obs": 3,
+    "seq": 1890,
+    "pose": [
+      14,
+      6,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O04",
+    "clase": "peluche",
+    "c": 6,
+    "f": 11,
+    "conf_modelo": 0.95,
+    "n_obs": 2,
+    "seq": 3690,
+    "pose": [
+      6,
+      12,
+      "S"
+    ],
+    "estado": "confirmado"
+  }
+]

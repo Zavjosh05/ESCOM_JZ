@@ -1,0 +1,62 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "senal_alto",
+    "c": 2,
+    "f": 5,
+    "conf_modelo": 0.84,
+    "n_obs": 1,
+    "seq": 18,
+    "pose": [
+      3,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "mochila",
+    "c": 3,
+    "f": 5,
+    "conf_modelo": 0.86,
+    "n_obs": 1,
+    "seq": 63,
+    "pose": [
+      3,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "mochila",
+    "c": 3,
+    "f": 10,
+    "conf_modelo": 0.94,
+    "n_obs": 3,
+    "seq": 954,
+    "pose": [
+      11,
+      7,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O04",
+    "clase": "senal_alto",
+    "c": 2,
+    "f": 10,
+    "conf_modelo": 0.84,
+    "n_obs": 1,
+    "seq": 1890,
+    "pose": [
+      1,
+      10,
+      "E"
+    ],
+    "estado": "confirmado"
+  }
+]

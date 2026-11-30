@@ -1,0 +1,4 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,botella,9,4,1,confirmado,45
+O02,bolsa,19,6,1,confirmado,891
+O02,bolsa,19,6,2,confirmado,891

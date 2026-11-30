@@ -1,0 +1,77 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "mochila",
+    "c": 14,
+    "f": 10,
+    "conf_modelo": 0.85,
+    "n_obs": 2,
+    "seq": 999,
+    "pose": [
+      7,
+      14,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "planta",
+    "c": 18,
+    "f": 6,
+    "conf_modelo": 0.94,
+    "n_obs": 1,
+    "seq": 1773,
+    "pose": [
+      17,
+      9,
+      "S"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "maleta",
+    "c": 20,
+    "f": 4,
+    "conf_modelo": 0.95,
+    "n_obs": 2,
+    "seq": 2277,
+    "pose": [
+      22,
+      4,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O04",
+    "clase": "planta",
+    "c": 17,
+    "f": 4,
+    "conf_modelo": 0.9,
+    "n_obs": 1,
+    "seq": 2574,
+    "pose": [
+      18,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O05",
+    "clase": "maleta",
+    "c": 18,
+    "f": 1,
+    "conf_modelo": 0.86,
+    "n_obs": 1,
+    "seq": 2817,
+    "pose": [
+      13,
+      2,
+      "E"
+    ],
+    "estado": "confirmado"
+  }
+]

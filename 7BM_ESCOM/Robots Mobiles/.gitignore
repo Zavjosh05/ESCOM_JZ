@@ -1,0 +1,11 @@
+# Credenciales del WiFi del ESP32 (copiar credenciales_wifi.h.ejemplo)
+credenciales_wifi.h
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Temporales de la construccion del PDF
+_construccion/
+# Binarios de las pruebas en la PC
+*.exe
+!Recursos/**/*.exe

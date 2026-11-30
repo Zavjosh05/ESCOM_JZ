@@ -1,0 +1,21 @@
+objetos reales: [{'clase': 'balon', 'c': 8, 'f': 8}, {'clase': 'botella', 'c': 10, 'f': 4}, {'clase': 'planta', 'c': 14, 'f': 4}]
+celdas_observadas: 304
+cobertura_pct: 79.3
+falsos_libres: 25
+falsos_ocupados: 47
+contactos: 4
+tiempo_s: 342.2
+deriva_cm: 80.0
+deriva_grados: 10.6
+bloques: 70
+cancelados: 8
+giros: 209
+alineaciones: 18
+objetos_vistos: 18
+anclajes: 0
+anclajes_rechazados: 0
+objetos_encontrados: 3/3
+error_objetos_cm: [20.0, 0.0, 0.0]
+objetos_falsos: 0
+duplicados: 10
+error_tras_anclar_cm: []

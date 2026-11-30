@@ -1,0 +1,12 @@
+obstaculo,seq,celda,maniobra,resultado
+frontal,333,"(3,9)",cancelar bloque (60 % avanzado),replanificar
+frontal,594,"(1,0)",cancelar bloque (70 % avanzado),replanificar
+frontal,621,"(0,1)",cancelar bloque (70 % avanzado),replanificar
+frontal,1296,"(14,4)",cancelar bloque (60 % avanzado),replanificar
+frontal,3249,"(1,14)",cancelar bloque (80 % avanzado),replanificar
+frontal,3294,"(1,13)",cancelar bloque (0 % avanzado),replanificar
+frontal,3564,"(2,11)",cancelar bloque (90 % avanzado),replanificar
+frontal,3645,"(5,11)",cancelar bloque (50 % avanzado),replanificar
+frontal,3771,"(7,11)",cancelar bloque (90 % avanzado),replanificar
+frontal,3996,"(10,11)",cancelar bloque (80 % avanzado),replanificar
+frontal,4014,"(10,11)",cancelar bloque (0 % avanzado),replanificar

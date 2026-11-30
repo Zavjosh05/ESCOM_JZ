@@ -1,0 +1,20 @@
+{
+  "objetos": [
+    {
+      "clase": "mochila",
+      "c": 3,
+      "f": 6
+    },
+    {
+      "clase": "senal_alto",
+      "c": 2,
+      "f": 6
+    },
+    {
+      "clase": "bolsa",
+      "c": 17,
+      "f": 11
+    }
+  ],
+  "semilla": 3
+}

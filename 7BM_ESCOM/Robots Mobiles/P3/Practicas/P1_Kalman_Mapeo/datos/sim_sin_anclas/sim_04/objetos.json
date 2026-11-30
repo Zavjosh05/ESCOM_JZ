@@ -1,0 +1,32 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "botella",
+    "c": 9,
+    "f": 4,
+    "conf_modelo": 0.93,
+    "n_obs": 1,
+    "seq": 45,
+    "pose": [
+      3,
+      2,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "bolsa",
+    "c": 19,
+    "f": 6,
+    "conf_modelo": 0.95,
+    "n_obs": 2,
+    "seq": 891,
+    "pose": [
+      16,
+      1,
+      "N"
+    ],
+    "estado": "confirmado"
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "bolsa",
+    "c": 5,
+    "f": 7,
+    "conf_modelo": 0.94,
+    "n_obs": 2,
+    "seq": 63,
+    "pose": [
+      3,
+      3,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "planta",
+    "c": 12,
+    "f": 3,
+    "conf_modelo": 0.86,
+    "n_obs": 1,
+    "seq": 711,
+    "pose": [
+      5,
+      0,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "senal_alto",
+    "c": 11,
+    "f": 9,
+    "conf_modelo": 0.92,
+    "n_obs": 1,
+    "seq": 2394,
+    "pose": [
+      13,
+      14,
+      "S"
+    ],
+    "estado": "confirmado"
+  }
+]

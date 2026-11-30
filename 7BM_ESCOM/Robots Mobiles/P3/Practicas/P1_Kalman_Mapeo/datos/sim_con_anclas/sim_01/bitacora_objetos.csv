@@ -1,0 +1,12 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,botella,2,9,1,confirmado,18
+O02,bolsa,8,7,1,confirmado,189
+O01,botella,2,9,2,confirmado,18
+O01,botella,2,9,3,confirmado,18
+O03,botella,4,10,1,confirmado,270
+O02,bolsa,8,7,2,confirmado,189
+O02,bolsa,8,7,3,confirmado,189
+O02,bolsa,8,7,4,confirmado,189
+O04,balon,20,2,1,confirmado,1287
+O04,balon,20,2,2,confirmado,1287
+O04,balon,20,2,3,confirmado,1287

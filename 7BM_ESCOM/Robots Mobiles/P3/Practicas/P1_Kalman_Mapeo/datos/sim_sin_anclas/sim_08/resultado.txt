@@ -1,0 +1,21 @@
+objetos reales: [{'clase': 'mochila', 'c': 14, 'f': 11}, {'clase': 'planta', 'c': 18, 'f': 5}, {'clase': 'maleta', 'c': 20, 'f': 4}]
+celdas_observadas: 356
+cobertura_pct: 92.2
+falsos_libres: 41
+falsos_ocupados: 63
+contactos: 2
+tiempo_s: 423.6
+deriva_cm: 103.0
+deriva_grados: 4.6
+bloques: 85
+cancelados: 8
+giros: 271
+alineaciones: 10
+objetos_vistos: 10
+anclajes: 0
+anclajes_rechazados: 0
+objetos_encontrados: 3/3
+error_objetos_cm: [20.0, 0.0, 20.0]
+objetos_falsos: 0
+duplicados: 0
+error_tras_anclar_cm: []

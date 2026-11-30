@@ -1,0 +1,7 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,bolsa,5,7,4,confirmado,63
+O02,planta,12,3,6,confirmado,711
+O03,senal_alto,8,8,3,confirmado,2286
+O04,senal_alto,9,10,1,confirmado,2592
+O05,planta,10,2,1,confirmado,4302
+O06,bolsa,2,5,2,confirmado,5094

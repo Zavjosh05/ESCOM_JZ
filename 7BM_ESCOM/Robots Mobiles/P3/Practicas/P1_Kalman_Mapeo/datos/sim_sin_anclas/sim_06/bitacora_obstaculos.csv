@@ -1,0 +1,27 @@
+obstaculo,seq,celda,maniobra,resultado
+frontal,342,"(3,9)",cancelar bloque (90 % avanzado),replanificar
+frontal,414,"(1,8)",cancelar bloque (50 % avanzado),replanificar
+frontal,477,"(4,7)",cancelar bloque (70 % avanzado),replanificar
+frontal,522,"(4,6)",cancelar bloque (50 % avanzado),replanificar
+frontal,1458,"(23,1)",cancelar bloque (90 % avanzado),replanificar
+frontal,1683,"(22,4)",cancelar bloque (70 % avanzado),replanificar
+frontal,2052,"(12,2)",cancelar bloque (90 % avanzado),replanificar
+frontal,2187,"(10,2)",cancelar bloque (0 % avanzado),replanificar
+frontal,2205,"(10,2)",cancelar bloque (0 % avanzado),replanificar
+frontal,3060,"(22,11)",cancelar bloque (100 % avanzado),replanificar
+frontal,3087,"(21,10)",cancelar bloque (60 % avanzado),replanificar
+frontal,3204,"(21,14)",cancelar bloque (80 % avanzado),replanificar
+frontal,3231,"(22,13)",cancelar bloque (60 % avanzado),replanificar
+frontal,3384,"(16,14)",cancelar bloque (0 % avanzado),replanificar
+frontal,3735,"(5,13)",cancelar bloque (20 % avanzado),replanificar
+frontal,3753,"(5,13)",cancelar bloque (0 % avanzado),replanificar
+frontal,4203,"(8,4)",cancelar bloque (20 % avanzado),replanificar
+frontal,4257,"(8,3)",cancelar bloque (10 % avanzado),replanificar
+frontal,4590,"(10,13)",cancelar bloque (40 % avanzado),replanificar
+frontal,4716,"(2,13)",cancelar bloque (0 % avanzado),replanificar
+frontal,5274,"(2,3)",cancelar bloque (20 % avanzado),replanificar
+frontal,5346,"(3,5)",cancelar bloque (40 % avanzado),replanificar
+frontal,5364,"(3,5)",cancelar bloque (0 % avanzado),replanificar
+frontal,5418,"(2,2)",cancelar bloque (10 % avanzado),replanificar
+frontal,5508,"(1,4)",cancelar bloque (110 % avanzado),replanificar
+frontal,5526,"(1,4)",cancelar bloque (0 % avanzado),replanificar

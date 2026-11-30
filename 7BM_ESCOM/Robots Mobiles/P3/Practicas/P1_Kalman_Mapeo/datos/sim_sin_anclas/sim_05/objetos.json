@@ -1,0 +1,212 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "botella",
+    "c": 10,
+    "f": 4,
+    "conf_modelo": 0.92,
+    "n_obs": 1,
+    "seq": 45,
+    "pose": [
+      3,
+      2,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "balon",
+    "c": 8,
+    "f": 6,
+    "conf_modelo": 0.83,
+    "n_obs": 1,
+    "seq": 144,
+    "pose": [
+      3,
+      4,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "botella",
+    "c": 9,
+    "f": 2,
+    "conf_modelo": 0.74,
+    "n_obs": 1,
+    "seq": 198,
+    "pose": [
+      3,
+      5,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O04",
+    "clase": "balon",
+    "c": 9,
+    "f": 8,
+    "conf_modelo": 0.75,
+    "n_obs": 1,
+    "seq": 441,
+    "pose": [
+      3,
+      11,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O05",
+    "clase": "balon",
+    "c": 10,
+    "f": 10,
+    "conf_modelo": 0.89,
+    "n_obs": 1,
+    "seq": 540,
+    "pose": [
+      3,
+      13,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O06",
+    "clase": "planta",
+    "c": 14,
+    "f": 4,
+    "conf_modelo": 0.89,
+    "n_obs": 1,
+    "seq": 1152,
+    "pose": [
+      12,
+      11,
+      "S"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O07",
+    "clase": "botella",
+    "c": 10,
+    "f": 7,
+    "conf_modelo": 0.89,
+    "n_obs": 1,
+    "seq": 1593,
+    "pose": [
+      16,
+      6,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O08",
+    "clase": "planta",
+    "c": 14,
+    "f": 6,
+    "conf_modelo": 0.94,
+    "n_obs": 1,
+    "seq": 1656,
+    "pose": [
+      16,
+      5,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O09",
+    "clase": "planta",
+    "c": 13,
+    "f": 5,
+    "conf_modelo": 0.92,
+    "n_obs": 4,
+    "seq": 1710,
+    "pose": [
+      16,
+      4,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O10",
+    "clase": "botella",
+    "c": 8,
+    "f": 4,
+    "conf_modelo": 0.91,
+    "n_obs": 1,
+    "seq": 2133,
+    "pose": [
+      12,
+      2,
+      "O"
+    ],
+    "estado": "pendiente"
+  },
+  {
+    "obj_id": "O11",
+    "clase": "planta",
+    "c": 11,
+    "f": 3,
+    "conf_modelo": 0.87,
+    "n_obs": 1,
+    "seq": 2169,
+    "pose": [
+      12,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O12",
+    "clase": "botella",
+    "c": 8,
+    "f": 3,
+    "conf_modelo": 0.79,
+    "n_obs": 1,
+    "seq": 2187,
+    "pose": [
+      12,
+      2,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O13",
+    "clase": "botella",
+    "c": 7,
+    "f": 3,
+    "conf_modelo": 0.78,
+    "n_obs": 1,
+    "seq": 2376,
+    "pose": [
+      7,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O14",
+    "clase": "balon",
+    "c": 5,
+    "f": 7,
+    "conf_modelo": 0.94,
+    "n_obs": 1,
+    "seq": 2430,
+    "pose": [
+      6,
+      2,
+      "N"
+    ],
+    "estado": "confirmado"
+  }
+]

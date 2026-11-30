@@ -1,0 +1,6 @@
+obj_id,clase,c,f,n_obs,estado,seq
+O01,senal_alto,2,5,1,confirmado,18
+O02,mochila,3,5,1,confirmado,63
+O03,mochila,3,8,1,confirmado,864
+O04,bolsa,17,12,1,confirmado,1404
+O04,bolsa,17,12,2,confirmado,1404

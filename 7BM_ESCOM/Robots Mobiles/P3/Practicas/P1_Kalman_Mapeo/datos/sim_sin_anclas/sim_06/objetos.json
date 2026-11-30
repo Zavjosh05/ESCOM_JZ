@@ -1,0 +1,92 @@
+[
+  {
+    "obj_id": "O01",
+    "clase": "bolsa",
+    "c": 5,
+    "f": 7,
+    "conf_modelo": 0.94,
+    "n_obs": 4,
+    "seq": 63,
+    "pose": [
+      3,
+      3,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O02",
+    "clase": "planta",
+    "c": 12,
+    "f": 3,
+    "conf_modelo": 0.93,
+    "n_obs": 6,
+    "seq": 711,
+    "pose": [
+      5,
+      0,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O03",
+    "clase": "senal_alto",
+    "c": 8,
+    "f": 8,
+    "conf_modelo": 0.94,
+    "n_obs": 3,
+    "seq": 2286,
+    "pose": [
+      9,
+      4,
+      "N"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O04",
+    "clase": "senal_alto",
+    "c": 9,
+    "f": 10,
+    "conf_modelo": 0.77,
+    "n_obs": 1,
+    "seq": 2592,
+    "pose": [
+      14,
+      7,
+      "O"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O05",
+    "clase": "planta",
+    "c": 10,
+    "f": 2,
+    "conf_modelo": 0.82,
+    "n_obs": 1,
+    "seq": 4302,
+    "pose": [
+      7,
+      2,
+      "E"
+    ],
+    "estado": "confirmado"
+  },
+  {
+    "obj_id": "O06",
+    "clase": "bolsa",
+    "c": 2,
+    "f": 5,
+    "conf_modelo": 0.94,
+    "n_obs": 2,
+    "seq": 5094,
+    "pose": [
+      6,
+      4,
+      "O"
+    ],
+    "estado": "confirmado"
+  }
+]
