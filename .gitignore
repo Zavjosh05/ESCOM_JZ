@@ -16,3 +16,8 @@ __pycache__/
 /6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/build/
 /6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/dist/
 /6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/*.exe
+
+# Clave de OpenAI: va en un archivo local o en la variable OPENAI_API_KEY
+openai_api_key.txt
+openai.key
+.openai_key
