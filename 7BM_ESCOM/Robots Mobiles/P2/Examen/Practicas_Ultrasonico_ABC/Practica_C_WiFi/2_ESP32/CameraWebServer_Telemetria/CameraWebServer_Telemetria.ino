@@ -22,8 +22,8 @@
 #define NOMBRE_RED "robotcam"
 
 // Hotspot (modo 0)
-const char *ssid = "Joshua's S24 FE";
-const char *password = "TeamTrucha69";
+const char *ssid = "NOMBRE_DE_TU_WIFI";
+const char *password = "CONTRASENA_DE_TU_WIFI";
 
 // Red propia (modo 1), contrasena de 8 caracteres o mas
 const char *ap_ssid = "ESP32CAM-Robot";
