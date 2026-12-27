@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prácticas XBee — Guía</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --border: #1e2d45;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .wrap { position:relative; z-index:1; max-width: 960px; margin:0 auto; padding:0 24px 80px; }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .badge {
+    display:inline-block;
+    background: rgba(0,229,255,.1);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border: 1px solid rgba(0,229,255,.3);
+    border-radius: 2px;
+    letter-spacing:.1em;
+    margin-bottom:16px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  /* Nav pills */
+  .nav {
+    display:flex; flex-wrap:wrap; gap:8px;
+    margin-bottom: 32px;
+  }
+
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all .2s;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .nav-btn.api { }
+  .nav-btn.api.active { background: var(--accent3); border-color: var(--accent3); }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+  .card.visible { display:block; }
+  @keyframes fadeIn { from {opacity:0; transform:translateY(8px)} to {opacity:1; transform:none} }
+
+  .card-header {
+    display:flex; align-items:center; gap:16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .num {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink:0;
+  }
+  .num.at  { background: rgba(0,229,255,.15); color: var(--accent); border: 1px solid rgba(0,229,255,.4); }
+  .num.api { background: rgba(167,139,250,.15); color: var(--accent3); border: 1px solid rgba(167,139,250,.4); }
+
+  .card-title { flex:1; }
+  .card-title h2 { font-size: 16px; font-weight: 600; }
+  .card-title p  { font-size: 13px; color: var(--muted); margin-top:2px; }
+
+  .mode-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing:.05em;
+  }
+  .at-tag  { background: rgba(0,229,255,.1); color: var(--accent); border:1px solid rgba(0,229,255,.3); }
+  .api-tag { background: rgba(167,139,250,.1); color: var(--accent3); border:1px solid rgba(167,139,250,.3); }
+
+  .card-body { padding: 24px; }
+
+  /* Sections inside card */
+  .section { margin-bottom: 24px; }
+  .section:last-child { margin-bottom:0; }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    margin-bottom: 10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-title::after {
+    content:'';
+    flex:1;
+    height:1px;
+    background: var(--border);
+  }
+
+  /* Steps */
+  .steps { list-style:none; }
+  .steps li {
+    display:flex; gap:12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .steps li:last-child { border-bottom:none; }
+  .step-n {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 24px;
+    padding-top:2px;
+  }
+
+  /* Code block */
+  pre {
+    background: #070c18;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    position:relative;
+  }
+  pre .cm  { color: #4a5568; }   /* comentario */
+  pre .kw  { color: #63b3ed; }   /* keyword */
+  pre .str { color: var(--ok); } /* string */
+  pre .num { width:auto; height:auto; background:none; border:none; border-radius:0; padding:0; font-size:12px; color: var(--accent2); display:inline; } /* number */
+  pre .fn  { color: #f6ad55; }   /* function */
+  pre .pp  { color: var(--accent3); } /* preprocessor */
+
+  /* Config table */
+  .cfg-table {
+    width:100%;
+    border-collapse:collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .cfg-table th {
+    background: var(--bg);
+    color: var(--muted);
+    font-weight:700;
+    padding: 8px 12px;
+    text-align:left;
+    border: 1px solid var(--border);
+    font-size:11px;
+    letter-spacing:.05em;
+  }
+  .cfg-table td {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .cfg-table tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+  .val { color: var(--accent); font-weight:700; }
+  .val2 { color: var(--accent2); font-weight:700; }
+
+  /* Wiring diagram */
+  .wiring {
+    background: #070c18;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+  .wire-pin { color: var(--accent); }
+  .wire-arrow { color: var(--muted); }
+  .wire-comp { color: var(--accent2); }
+  .wire-note { color: #4a5568; font-size:11px; }
+
+  /* Alert box */
+  .alert {
+    display:flex; gap:12px; align-items:flex-start;
+    padding: 12px 16px;
+    border-radius: 3px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .alert-info  { background: rgba(0,229,255,.08); border:1px solid rgba(0,229,255,.2); }
+  .alert-warn  { background: rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.2); }
+  .alert-ok    { background: rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.2); }
+  .alert-icon  { font-size:16px; flex-shrink:0; margin-top:1px; }
+
+  /* Frame anatomy */
+  .frame-bytes {
+    display:flex; flex-wrap:wrap; gap:6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top:8px;
+  }
+  .fb {
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .fb-val {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 2px;
+    min-width:52px;
+    text-align:center;
+  }
+  .fb-val.hi  { border-color: var(--accent); color: var(--accent); }
+  .fb-val.mid { border-color: var(--accent3); color: var(--accent3); }
+  .fb-val.dat { border-color: var(--ok); color: var(--ok); }
+  .fb-val.chk { border-color: var(--accent2); color: var(--accent2); }
+  .fb-lbl { font-size: 9px; color: var(--muted); text-align:center; max-width:52px; line-height:1.2; }
+
+  /* Footer */
+  footer {
+    text-align:center;
+    padding: 32px 0;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Responsive */
+  @media(max-width:600px) {
+    .card-header { flex-wrap:wrap; }
+    .frame-bytes { gap:4px; }
+    .fb-val { min-width:42px; font-size:11px; padding:5px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="badge">ARDUINO + XBEE S1/S2C</div>
+  <h1>Prácticas <span>XBee</span><br>Guía Completa</h1>
+  <p class="subtitle">10 prácticas — Modo AT transparente &amp; Modo API · Librería XBee-Arduino</p>
+</header>
+
+<!-- Nav -->
+<div class="nav">
+  <button class="nav-btn active" onclick="show('all',this)">Todas</button>
+  <button class="nav-btn" onclick="show('at',this)">Solo AT (1–5)</button>
+  <button class="nav-btn api" onclick="show('api',this)">Solo API (6–10)</button>
+  <button class="nav-btn" onclick="show('p1',this)">P1</button>
+  <button class="nav-btn" onclick="show('p2',this)">P2</button>
+  <button class="nav-btn" onclick="show('p3',this)">P3</button>
+  <button class="nav-btn" onclick="show('p4',this)">P4</button>
+  <button class="nav-btn" onclick="show('p5',this)">P5</button>
+  <button class="nav-btn api" onclick="show('p6',this)">P6</button>
+  <button class="nav-btn api" onclick="show('p7',this)">P7</button>
+  <button class="nav-btn api" onclick="show('p8',this)">P8</button>
+  <button class="nav-btn api" onclick="show('p9',this)">P9</button>
+  <button class="nav-btn api" onclick="show('p10',this)">P10</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P1 -->
+<div class="card visible" data-group="at p1">
+  <div class="card-header">
+    <div class="num at">01</div>
+    <div class="card-title">
+      <h2>Configuración punto a punto</h2>
+      <p>Asociación entre 2 XBee · Prueba de comunicación serial</p>
+    </div>
+    <span class="mode-tag at-tag">AT</span>
+  </div>
+  <div class="card-body">
+
+    <div class="alert alert-warn">
+      <span class="alert-icon">⚠</span>
+      <span>Primero configura ambos módulos en XCTU <strong>antes</strong> de cargar el sketch. Ambos deben tener el mismo PAN ID y canal.</span>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Configuración XCTU</div>
+      <table class="cfg-table">
+        <tr><th>Parámetro</th><th>XBee A (Coord.)</th><th>XBee B (End Dev.)</th></tr>
+        <tr><td>PAN ID</td><td class="val">1234</td><td class="val">1234</td></tr>
+        <tr><td>CH (canal)</td><td class="val">C</td><td class="val">C</td></tr>
+        <tr><td>MY (mi dirección)</td><td class="val">0001</td><td class="val">0002</td></tr>
+        <tr><td>DL (dirección destino)</td><td class="val2">0002</td><td class="val2">0001</td></tr>
+        <tr><td>AP (modo)</td><td class="val">0</td><td class="val">0</td></tr>
+        <tr><td>BD (baud rate)</td><td class="val">9600</td><td class="val">9600</td></tr>
+        <tr><td>CE (solo Serie 2)</td><td class="val">1</td><td class="val">0</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Conexión física</div>
+      <div class="wiring">
+        <span class="wire-pin">XBee VCC (pin 1)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Arduino 3.3V</span><br>
+        <span class="wire-pin">XBee DOUT (pin 2)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Arduino pin 2 (RX soft)</span><br>
+        <span class="wire-pin">XBee DIN (pin 3)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Arduino pin 3 (TX soft)</span> <span class="wire-note">← divisor de voltaje si usas 5V</span><br>
+        <span class="wire-pin">XBee GND (pin 10)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Arduino GND</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Sketch — descomentar #define PRACTICA_1</div>
+      <pre><span class="pp">#define PRACTICA_1</span>
+<span class="cm">// Activa la práctica 1 en el archivo .ino principal</span>
+<span class="cm">// Carga en AMBOS Arduinos</span>
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  xbeeSerial.<span class="fn">println</span>(<span class="str">"PING"</span>);         <span class="cm">// envía cada 2s</span>
+  <span class="cm">// Espera respuesta y la imprime en Monitor Serial</span>
+  <span class="cm">// Si ves "PING" → comunicación OK ✓</span>
+}</pre>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Conecta cada XBee a su adaptador USB y ábrelos en XCTU.</li>
+        <li><span class="step-n">02</span> Configura los parámetros de la tabla y presiona <strong>Write</strong> en cada módulo.</li>
+        <li><span class="step-n">03</span> Conecta cada XBee a su Arduino según el diagrama.</li>
+        <li><span class="step-n">04</span> Carga el .ino con <code>#define PRACTICA_1</code> en ambos Arduinos.</li>
+        <li><span class="step-n">05</span> Abre el Monitor Serial (9600 baud) en ambos. Debes ver "PING" y la respuesta.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P2 -->
+<div class="card visible" data-group="at p2">
+  <div class="card-header">
+    <div class="num at">02</div>
+    <div class="card-title">
+      <h2>Chat en tiempo real</h2>
+      <p>Envío y recepción de texto entre dos nodos</p>
+    </div>
+    <span class="mode-tag at-tag">AT</span>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-info">
+      <span class="alert-icon">ℹ</span>
+      <span>Misma configuración XCTU que la Práctica 1. En modo AT transparente, cada byte enviado por serial se transmite directamente por RF.</span>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — descomentar #define PRACTICA_2</div>
+      <pre><span class="pp">#define PRACTICA_2</span>
+<span class="cm">// Carga en AMBOS Arduinos</span>
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="cm">// PC → XBee: lo que escribes en Monitor Serial</span>
+  <span class="kw">if</span> (Serial.<span class="fn">available</span>()) {
+    <span class="kw">char</span> c = Serial.<span class="fn">read</span>();
+    xbeeSerial.<span class="fn">print</span>(c);   <span class="cm">// transmite por RF</span>
+    Serial.<span class="fn">print</span>(c);       <span class="cm">// eco local</span>
+  }
+  <span class="cm">// XBee → PC: lo que llega del otro nodo</span>
+  <span class="kw">if</span> (xbeeSerial.<span class="fn">available</span>()) {
+    Serial.<span class="fn">print</span>((char)xbeeSerial.<span class="fn">read</span>());
+  }
+}</pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Usa la configuración XCTU de la práctica 1.</li>
+        <li><span class="step-n">02</span> Carga <code>#define PRACTICA_2</code> en ambos Arduinos.</li>
+        <li><span class="step-n">03</span> Abre Monitor Serial en los dos PCs (o dos ventanas).</li>
+        <li><span class="step-n">04</span> Escribe texto en uno → aparece en el otro. Chat bidireccional.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P3 -->
+<div class="card visible" data-group="at p3">
+  <div class="card-header">
+    <div class="num at">03</div>
+    <div class="card-title">
+      <h2>Activación de LED remoto</h2>
+      <p>Envío de comando para encender/apagar un LED</p>
+    </div>
+    <span class="mode-tag at-tag">AT</span>
+  </div>
+  <div class="card-body">
+    <div class="section">
+      <div class="section-title">Conexión (nodo receptor)</div>
+      <div class="wiring">
+        <span class="wire-pin">Arduino pin 13</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Resistencia 220Ω</span> <span class="wire-arrow">──→</span> <span class="wire-comp">LED (+)</span><br>
+        <span class="wire-comp">LED (−)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">GND</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Emisor — #define PRACTICA_3_EMISOR</div>
+      <pre><span class="cm">// Escribe '1' → envía "LED_ON"</span>
+<span class="cm">// Escribe '0' → envía "LED_OFF"</span>
+<span class="kw">if</span> (cmd == <span class="str">'1'</span>) xbeeSerial.<span class="fn">print</span>(<span class="str">"LED_ON"</span>);
+<span class="kw">if</span> (cmd == <span class="str">'0'</span>) xbeeSerial.<span class="fn">print</span>(<span class="str">"LED_OFF"</span>);</pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Receptor — #define PRACTICA_3_RECEPTOR</div>
+      <pre><span class="cm">// Recibe el string y actúa</span>
+<span class="kw">if</span> (msg == <span class="str">"LED_ON"</span>)  <span class="fn">digitalWrite</span>(LED_PIN, HIGH);
+<span class="kw">if</span> (msg == <span class="str">"LED_OFF"</span>) <span class="fn">digitalWrite</span>(LED_PIN, LOW);</pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Carga <code>PRACTICA_3_EMISOR</code> en el Arduino A.</li>
+        <li><span class="step-n">02</span> Carga <code>PRACTICA_3_RECEPTOR</code> en el Arduino B (el que tiene el LED).</li>
+        <li><span class="step-n">03</span> Abre Monitor Serial del Arduino A y escribe <code>1</code> → LED enciende. Escribe <code>0</code> → apaga.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P4 -->
+<div class="card visible" data-group="at p4">
+  <div class="card-header">
+    <div class="num at">04</div>
+    <div class="card-title">
+      <h2>Lectura de pulsador remoto</h2>
+      <p>DIO para detectar cambio de estado</p>
+    </div>
+    <span class="mode-tag at-tag">AT</span>
+  </div>
+  <div class="card-body">
+    <div class="section">
+      <div class="section-title">Conexión (nodo con pulsador)</div>
+      <div class="wiring">
+        <span class="wire-pin">Arduino pin 7</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Pulsador</span> <span class="wire-arrow">──→</span> <span class="wire-comp">5V</span><br>
+        <span class="wire-pin">Arduino pin 7</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Resistencia 10kΩ</span> <span class="wire-arrow">──→</span> <span class="wire-comp">GND</span> <span class="wire-note">(pull-down)</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_4_RECEPTOR</div>
+      <pre><span class="cm">// Detecta flanco y envía mensaje al otro nodo</span>
+<span class="kw">if</span> (estadoActual == HIGH && estadoAnterior == LOW)
+  xbeeSerial.<span class="fn">println</span>(<span class="str">"BTN_PRESSED"</span>);
+<span class="kw">if</span> (estadoActual == LOW  && estadoAnterior == HIGH)
+  xbeeSerial.<span class="fn">println</span>(<span class="str">"BTN_RELEASED"</span>);</pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Carga <code>PRACTICA_4_RECEPTOR</code> en el Arduino con el pulsador.</li>
+        <li><span class="step-n">02</span> Carga <code>PRACTICA_2</code> en el Arduino receptor para ver los mensajes.</li>
+        <li><span class="step-n">03</span> Presiona y suelta el pulsador. El otro Monitor Serial mostrará <code>BTN_PRESSED</code> / <code>BTN_RELEASED</code>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P5 -->
+<div class="card visible" data-group="at p5">
+  <div class="card-header">
+    <div class="num at">05</div>
+    <div class="card-title">
+      <h2>Indicador RSSI con PWM0</h2>
+      <p>El pin PWM0 refleja automáticamente la intensidad de señal</p>
+    </div>
+    <span class="mode-tag at-tag">AT</span>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-ok">
+      <span class="alert-icon">✓</span>
+      <span>El pin PWM0 es controlado <strong>directamente por el XBee</strong>, no requiere lógica en Arduino. Solo necesitas configurar el módulo en XCTU.</span>
+    </div>
+    <div class="section">
+      <div class="section-title">Configuración XCTU (módulo receptor)</div>
+      <table class="cfg-table">
+        <tr><th>Parámetro</th><th>Valor</th><th>Descripción</th></tr>
+        <tr><td>P0</td><td class="val">1</td><td>Habilita PWM0 como indicador RSSI</td></tr>
+        <tr><td>RP</td><td class="val">FF</td><td>Tiempo de reset PWM (FF = siempre activo)</td></tr>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-title">Conexión</div>
+      <div class="wiring">
+        <span class="wire-pin">XBee pin 6 (PWM0/RSSI)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Resistencia 220Ω</span> <span class="wire-arrow">──→</span> <span class="wire-comp">LED (+)</span><br>
+        <span class="wire-comp">LED (−)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">GND</span><br>
+        <span class="wire-note">// Más señal RF = LED más brillante</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Leer RSSI por software (#define PRACTICA_5)</div>
+      <pre><span class="cm">// Entra a modo comando AT</span>
+xbeeSerial.<span class="fn">print</span>(<span class="str">"+++"</span>);    <span class="cm">// espera "OK"</span>
+<span class="fn">delay</span>(<span class="num">1100</span>);
+xbeeSerial.<span class="fn">println</span>(<span class="str">"ATDB"</span>); <span class="cm">// pide RSSI en hex (dBm)</span>
+<span class="cm">// Respuesta: ej. "28" → -40 dBm (mejor señal = valor menor)</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P6 -->
+<div class="card visible" data-group="api p6">
+  <div class="card-header">
+    <div class="num api">06</div>
+    <div class="card-title">
+      <h2>Modo API — Trama 0x10</h2>
+      <p>Transmit Request: envío de datos estructurado</p>
+    </div>
+    <span class="mode-tag api-tag">API</span>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-warn">
+      <span class="alert-icon">⚠</span>
+      <span>Cambia <strong>AP → 2</strong> en XCTU en ambos módulos antes de usar el modo API. Instala la librería <strong>XBee</strong> de Andrew Rapp en Arduino IDE.</span>
+    </div>
+    <div class="section">
+      <div class="section-title">Anatomía de la trama 0x10</div>
+      <div class="frame-bytes">
+        <div class="fb"><div class="fb-val hi">7E</div><div class="fb-lbl">Start delimiter</div></div>
+        <div class="fb"><div class="fb-val hi">00 0F</div><div class="fb-lbl">Length (15 bytes)</div></div>
+        <div class="fb"><div class="fb-val mid">10</div><div class="fb-lbl">Frame type</div></div>
+        <div class="fb"><div class="fb-val mid">01</div><div class="fb-lbl">Frame ID</div></div>
+        <div class="fb"><div class="fb-val mid">00…FF FF</div><div class="fb-lbl">Dest addr 64-bit (broadcast)</div></div>
+        <div class="fb"><div class="fb-val mid">FF FE</div><div class="fb-lbl">Dest addr 16-bit</div></div>
+        <div class="fb"><div class="fb-val mid">00 00</div><div class="fb-lbl">Radius / Options</div></div>
+        <div class="fb"><div class="fb-val dat">48 6F 6C 61</div><div class="fb-lbl">Data ("Hola")</div></div>
+        <div class="fb"><div class="fb-val chk">XX</div><div class="fb-lbl">Checksum</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_6</div>
+      <pre><span class="kw">uint8_t</span> payload[] = {<span class="str">'H'</span>,<span class="str">'o'</span>,<span class="str">'l'</span>,<span class="str">'a'</span>};
+
+<span class="cm">// Serie 2 (S2C):</span>
+XBeeAddress64 addr = XBeeAddress64(<span class="num">0x00000000</span>, <span class="num">0x0000FFFF</span>);
+ZBTxRequest tx = ZBTxRequest(addr, payload, sizeof(payload));
+xbee.<span class="fn">send</span>(tx);
+
+<span class="cm">// Serie 1 — usar en su lugar:</span>
+<span class="cm">// Tx16Request tx = Tx16Request(0xFFFF, payload, sizeof(payload));</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P7 -->
+<div class="card visible" data-group="api p7">
+  <div class="card-header">
+    <div class="num api">07</div>
+    <div class="card-title">
+      <h2>Confirmación — Trama 0x8B</h2>
+      <p>Tx Status: verificar entrega exitosa</p>
+    </div>
+    <span class="mode-tag api-tag">API</span>
+  </div>
+  <div class="card-body">
+    <div class="section">
+      <div class="section-title">Anatomía de la trama 0x8B</div>
+      <div class="frame-bytes">
+        <div class="fb"><div class="fb-val hi">7E</div><div class="fb-lbl">Start</div></div>
+        <div class="fb"><div class="fb-val hi">00 07</div><div class="fb-lbl">Length</div></div>
+        <div class="fb"><div class="fb-val mid">8B</div><div class="fb-lbl">Frame type</div></div>
+        <div class="fb"><div class="fb-val mid">01</div><div class="fb-lbl">Frame ID</div></div>
+        <div class="fb"><div class="fb-val mid">XX XX</div><div class="fb-lbl">Addr 16-bit dest</div></div>
+        <div class="fb"><div class="fb-val dat">00</div><div class="fb-lbl">Reintentos</div></div>
+        <div class="fb"><div class="fb-val dat">00</div><div class="fb-lbl">Status (00=OK)</div></div>
+        <div class="fb"><div class="fb-val dat">00</div><div class="fb-lbl">Discovery</div></div>
+        <div class="fb"><div class="fb-val chk">XX</div><div class="fb-lbl">Checksum</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_7</div>
+      <pre><span class="kw">if</span> (xbee.<span class="fn">readPacket</span>(<span class="num">5000</span>)) {
+  <span class="kw">if</span> (xbee.getResponse().<span class="fn">getApiId</span>() == ZB_TX_STATUS_RESPONSE) {
+    ZBTxStatusResponse txStatus;
+    xbee.getResponse().<span class="fn">getZBTxStatusResponse</span>(txStatus);
+
+    <span class="kw">if</span> (txStatus.<span class="fn">getDeliveryStatus</span>() == SUCCESS)
+      Serial.<span class="fn">println</span>(<span class="str">"ENTREGADO OK ✓"</span>);
+    <span class="kw">else</span>
+      Serial.<span class="fn">println</span>(<span class="str">"FALLO de entrega"</span>);
+
+    Serial.<span class="fn">print</span>(<span class="str">"Reintentos: "</span>);
+    Serial.<span class="fn">println</span>(txStatus.<span class="fn">getTxRetryCount</span>());
+  }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P8 -->
+<div class="card visible" data-group="api p8">
+  <div class="card-header">
+    <div class="num api">08</div>
+    <div class="card-title">
+      <h2>Remote AT Command — 0x17 / 0x97</h2>
+      <p>Leer pin digital de un XBee remoto</p>
+    </div>
+    <span class="mode-tag api-tag">API</span>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-warn">
+      <span class="alert-icon">⚠</span>
+      <span>Reemplaza <code>REMOTE_SH</code> y <code>REMOTE_SL</code> con la dirección real de tu XBee remoto (visible en XCTU como SH + SL).</span>
+    </div>
+    <div class="section">
+      <div class="section-title">Configuración XCTU (XBee remoto)</div>
+      <table class="cfg-table">
+        <tr><th>Parámetro</th><th>Valor</th><th>Descripción</th></tr>
+        <tr><td>D1</td><td class="val">3</td><td>Pin D1 como entrada digital</td></tr>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_8</div>
+      <pre><span class="cm">// Envía Remote AT "D1" (lectura)</span>
+RemoteAtCommandRequest remoteReq(addr64, <span class="str">"D1"</span>, NULL, <span class="num">0</span>);
+xbee.<span class="fn">send</span>(remoteReq);   <span class="cm">// trama 0x17</span>
+
+<span class="cm">// Recibe respuesta 0x97</span>
+<span class="kw">if</span> (xbee.<span class="fn">readPacket</span>(<span class="num">5000</span>)) {
+  RemoteAtCommandResponse resp;
+  xbee.getResponse().<span class="fn">getRemoteAtCommandResponse</span>(resp);
+  <span class="kw">uint8_t</span> val = resp.<span class="fn">getValue</span>()[<span class="num">0</span>];
+  <span class="cm">// val == 1 → pulsador presionado</span>
+  <span class="cm">// val == 0 → pulsador suelto</span>
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P9 -->
+<div class="card visible" data-group="api p9">
+  <div class="card-header">
+    <div class="num api">09</div>
+    <div class="card-title">
+      <h2>Control de LED con API</h2>
+      <p>Remote AT D0 — encender/apagar LED remoto con tramas API</p>
+    </div>
+    <span class="mode-tag api-tag">API</span>
+  </div>
+  <div class="card-body">
+    <div class="section">
+      <div class="section-title">Valores del comando D0</div>
+      <table class="cfg-table">
+        <tr><th>Valor</th><th>Efecto en pin D0</th></tr>
+        <tr><td class="val">0x05</td><td>OUTPUT HIGH → LED encendido</td></tr>
+        <tr><td class="val2">0x04</td><td>OUTPUT LOW  → LED apagado</td></tr>
+        <tr><td>0x03</td><td>Entrada digital</td></tr>
+        <tr><td>0x02</td><td>Entrada analógica</td></tr>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_9</div>
+      <pre><span class="cm">// Encender: valor = 0x05</span>
+<span class="kw">uint8_t</span> valor = encender ? <span class="num">0x05</span> : <span class="num">0x04</span>;
+
+RemoteAtCommandRequest cmd(
+  addr64,      <span class="cm">// dirección destino</span>
+  <span class="str">"D0"</span>,        <span class="cm">// comando AT</span>
+  &valor, <span class="num">1</span>,   <span class="cm">// valor y longitud</span>
+  <span class="kw">true</span>         <span class="cm">// apply changes</span>
+);
+xbee.<span class="fn">send</span>(cmd);  <span class="cm">// trama 0x17</span>
+
+<span class="cm">// Confirma con trama 0x97 (igual que práctica 8)</span></pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Conecta un LED a D0 del XBee remoto (pin 20) con resistencia 220Ω.</li>
+        <li><span class="step-n">02</span> Reemplaza la dirección en <code>REMOTE_SH / REMOTE_SL</code>.</li>
+        <li><span class="step-n">03</span> Carga el sketch y envía <code>1</code> / <code>0</code> desde Monitor Serial.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ P10 -->
+<div class="card visible" data-group="api p10">
+  <div class="card-header">
+    <div class="num api">10</div>
+    <div class="card-title">
+      <h2>Lectura ADC — Trama 0x92</h2>
+      <p>Canal analógico AD0 con muestreo automático</p>
+    </div>
+    <span class="mode-tag api-tag">API</span>
+  </div>
+  <div class="card-body">
+    <div class="section">
+      <div class="section-title">Configuración XCTU (XBee remoto)</div>
+      <table class="cfg-table">
+        <tr><th>Parámetro</th><th>Valor</th><th>Descripción</th></tr>
+        <tr><td>D0</td><td class="val">2</td><td>Pin AD0 como entrada analógica</td></tr>
+        <tr><td>IR</td><td class="val">3E8</td><td>Muestreo automático cada 1000 ms</td></tr>
+        <tr><td>IT</td><td class="val">1</td><td>1 muestra por trama</td></tr>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-title">Conexión (potenciómetro)</div>
+      <div class="wiring">
+        <span class="wire-pin">XBee pin 20 (AD0/D0)</span> <span class="wire-arrow">──→</span> <span class="wire-comp">Cursor (pin central)</span><br>
+        <span class="wire-comp">Extremo 1 del pot.</span> <span class="wire-arrow">──→</span> <span class="wire-comp">3.3V</span> <span class="wire-note">← NO usar 5V, Vref = 1.2V</span><br>
+        <span class="wire-comp">Extremo 2 del pot.</span> <span class="wire-arrow">──→</span> <span class="wire-comp">GND</span>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Sketch — #define PRACTICA_10</div>
+      <pre><span class="kw">if</span> (apiId == ZB_IO_SAMPLE_RESPONSE) {   <span class="cm">// trama 0x92</span>
+  ZBRxIoSampleResponse ioSample;
+  xbee.getResponse().<span class="fn">getZBRxIoSampleResponse</span>(ioSample);
+
+  <span class="kw">uint16_t</span> raw = ioSample.<span class="fn">getAnalog</span>(<span class="num">0</span>);    <span class="cm">// canal AD0</span>
+  <span class="kw">float</span> v = raw * (<span class="num">1.2f</span> / <span class="num">1023.0f</span>);       <span class="cm">// 0–1.2V</span>
+
+  Serial.<span class="fn">print</span>(<span class="str">"ADC0 = "</span>); Serial.<span class="fn">print</span>(raw);
+  Serial.<span class="fn">print</span>(<span class="str">"  → "</span>); Serial.<span class="fn">print</span>(v, <span class="num">3</span>);
+  Serial.<span class="fn">println</span>(<span class="str">" V"</span>);
+}
+
+<span class="cm">// Serie 1: usar RX_16_IO_RESPONSE + Rx16IoSampleResponse</span></pre>
+    </div>
+    <div class="section">
+      <div class="section-title">Pasos a seguir</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span> Configura el XBee remoto con D0=2, IR=3E8, IT=1 en XCTU.</li>
+        <li><span class="step-n">02</span> Conecta el potenciómetro al pin AD0 (no exceder 1.2V).</li>
+        <li><span class="step-n">03</span> Carga <code>#define PRACTICA_10</code> en el Arduino receptor.</li>
+        <li><span class="step-n">04</span> El Monitor Serial mostrará el valor ADC y voltaje cada segundo. Gira el potenciómetro y observa el cambio.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<footer>
+  practicas_xbee.ino · Arduino + XBee S1/S2C · Librería XBee-Arduino (Andrew Rapp)
+</footer>
+
+</div><!-- end wrap -->
+
+<script>
+function show(group, btn) {
+  // Update buttons
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Show/hide cards
+  document.querySelectorAll('.card').forEach(card => {
+    const groups = card.dataset.group.split(' ');
+    if (group === 'all') {
+      card.classList.add('visible');
+    } else if (group === 'at') {
+      card.classList.toggle('visible', groups.includes('at'));
+    } else if (group === 'api') {
+      card.classList.toggle('visible', groups.includes('api'));
+    } else {
+      card.classList.toggle('visible', groups.includes(group));
+    }
+  });
+}
+</script>
+</body>
+</html>
