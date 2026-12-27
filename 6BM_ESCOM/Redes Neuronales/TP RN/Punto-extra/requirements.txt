@@ -1,0 +1,13 @@
+# =====================================================================
+#  anotador_tracking_1.py  —  dependencias
+#  Instalar con:  pip install -r requirements.txt
+# =====================================================================
+
+# --- Nucleo (REQUERIDO para ejecutar la aplicacion) ---
+PyQt5==5.15.11          # Interfaz grafica
+opencv-python==4.13.0.92  # Lectura/render de video (cv2)
+numpy==2.4.6            # Operaciones numericas sobre frames
+
+# --- Opcionales (funciones de IA; la app arranca sin ellos) ---
+openai>=1.0             # Inferencia contextual con la API de OpenAI
+ultralytics>=8.0        # Tracking automatico con YOLO (instala PyTorch)

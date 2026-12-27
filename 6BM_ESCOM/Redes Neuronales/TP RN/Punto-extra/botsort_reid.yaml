@@ -1,0 +1,25 @@
+# =====================================================================
+#  BoT-SORT + ReID afinado para anotador_tracking_1.py
+#  Objetivo: evitar el "cambio de persona" (ID switch) tras oclusiones,
+#  usando apariencia (ReID) en la asociacion, no solo movimiento.
+#  Pensado para camara fija (CCTV).
+# =====================================================================
+
+tracker_type: botsort          # BoT-SORT (ByteTrack no usa apariencia)
+
+track_high_thresh: 0.25        # 1a etapa de match
+track_low_thresh: 0.1          # 2a etapa (detecciones debiles)
+new_track_thresh: 0.25         # crear track nuevo si no hay match
+track_buffer: 90               # ~3 s @30fps: conserva el ID durante oclusiones
+match_thresh: 0.8              # umbral de asociacion (IoU/coste)
+fuse_score: True               # fusiona score de deteccion con movimiento
+
+# Camara fija -> sin compensacion de movimiento global (mas rapido).
+# Si tu camara se mueve/vibra, cambia a: sparseOptFlow
+gmc_method: none
+
+# --- ReID por apariencia (lo que evita saltar a otra persona) ---
+proximity_thresh: 0.5          # IoU minimo para considerar ReID
+appearance_thresh: 0.8         # similitud de apariencia minima (estricto)
+with_reid: True                # ACTIVA ReID
+model: auto                    # usa features del detector (sin descarga extra)
