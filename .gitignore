@@ -1,2 +1,18 @@
 /5BM2_ESCOM/ML/FP ML/Practica 1/.idea
 /5BM2_ESCOM/BIO/2nd partial BIO/Practica 2 BIO/.idea
+
+# Entornos, caches y configuracion del editor
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+.ipynb_checkpoints/
+*-pycharm-support-libs/
+
+# Ejecutables generados con PyInstaller (se vuelven a crear desde el codigo)
+/6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/AnotadorTracking/
+/6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/Anotador_Tracking_PC/
+/6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/build/
+/6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/dist/
+/6BM_ESCOM/Redes Neuronales/TP RN/Punto-extra/*.exe
